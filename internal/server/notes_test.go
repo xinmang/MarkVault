@@ -36,8 +36,13 @@ func TestBookmarkNotesLifecycle(t *testing.T) {
 		t.Fatalf("书签备注不应带标签页 ID: %v", first)
 	}
 	pinned := data(t, f.request("POST", base, token, object{"content": "反爬严格，间隔 5 秒以上", "is_pinned": true}), 201)["note"].(map[string]any)
-	data(t, f.request("POST", base, token, object{"content": strings.Repeat("签到成功 ", 60)}), 201)
+	longPrefix := strings.Repeat("长", notePreviewRunes)
+	longNote := data(t, f.request("POST", base, token, object{"content": longPrefix + "备注"}), 201)["note"].(map[string]any)
 	data(t, f.request("POST", base, token, object{"content": "第四条"}), 201)
+	// 固定第一条备注为最旧，避免同毫秒写入时按 ID 排序导致长备注不在预览中。
+	if _, err := f.db.Exec("UPDATE notes SET created_at=? WHERE id=?", "2000-01-01T00:00:00.000Z", first["id"]); err != nil {
+		t.Fatal(err)
+	}
 
 	// 列表只带预览：置顶在前，最多 3 条，过长内容被截断；备注数量是完整数量。
 	rows := data(t, f.request("GET", "/api/v1/bookmarks", token, nil), 200)["bookmarks"].([]any)
@@ -52,15 +57,17 @@ func TestBookmarkNotesLifecycle(t *testing.T) {
 	clipped := false
 	for _, item := range preview {
 		note := item.(map[string]any)
-		if note["truncated"] == true {
-			clipped = true
-			if len([]rune(str(note["content"]))) != notePreviewRunes+1 {
-				t.Fatalf("预览截断长度错误: %d", len([]rune(str(note["content"]))))
-			}
+		if note["id"] != longNote["id"] {
+			continue
 		}
+		if note["truncated"] != true || note["content"] != longPrefix+"…" {
+			t.Fatalf("长备注预览未正确截断: %v", note)
+		}
+		clipped = true
+		break
 	}
 	if !clipped {
-		t.Fatal("过长的备注在列表中未截断")
+		t.Fatalf("列表预览缺少长备注: %v", preview)
 	}
 	// 详情带完整备注。
 	detail := data(t, f.request("GET", "/api/v1/bookmarks/"+bid, token, nil), 200)["bookmark"].(map[string]any)
