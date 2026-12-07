@@ -4,6 +4,7 @@ import { VersionStatus } from '@/components/layout/VersionStatus'
 import { SiteBrandImage } from '@/components/common/SiteBrandImage'
 import { useSiteBranding } from '@/contexts/SiteBrandingContext'
 import { PageSpeedBadge } from '../../../plugins/builtin/page-speed/PageSpeedBadge'
+import { LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 export function ShellHeader({
   title,
@@ -12,6 +13,7 @@ export function ShellHeader({
   onLogoClick,
   logoIcon,
   logoTitle,
+  center,
   right,
   trailing,
 }: {
@@ -22,6 +24,7 @@ export function ShellHeader({
   onLogoClick?: () => void
   logoIcon?: React.ReactNode
   logoTitle?: string
+  center?: React.ReactNode
   right?: React.ReactNode
   /** 渲染在页头最外端的内容（例如设置入口） */
   trailing?: React.ReactNode
@@ -32,7 +35,8 @@ export function ShellHeader({
   const displaySubtitle = siteDescription.trim() || subtitle
 
   return (
-    <header className="shell-header h-16 sm:h-20 sticky top-0 z-50 backdrop-filter backdrop-blur-xl bg-card/80 border-b border-border/50 shadow-float flex items-center">
+    <header className="shell-header lg-surface h-16 sm:h-20 sticky top-0 z-50 backdrop-filter backdrop-blur-xl bg-card/80 border-b border-border/50 shadow-float flex items-center">
+      <LiquidGlassSurface />
       <div className="mx-auto flex w-full min-w-0 max-w-full items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
@@ -89,6 +93,7 @@ export function ShellHeader({
           <VersionStatus />
         </div>
 
+        {center}
         <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
           {right}
           {trailing}

@@ -16,12 +16,17 @@ import type { Bookmark, BookmarkQueryParams } from '@/lib/types'
 import { CORE_VIEW_MODES, PLUGIN_VIEW_MODES, STANDARD_VIEW_MODES } from '@/lib/constants/bookmarks'
 import { availableLayouts, useRunningLayoutPlugins } from '@/plugins/layouts'
 import { DESKTOP_ONLY_SHELLS, shellPluginId, usePageShell } from '@/plugins/shells'
-import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { HOME_SHELL_VIEWS } from '../../../plugins/builtin/shells/registry'
 import { ShellSwitcher } from '../../../plugins/builtin/shells/ShellSwitcher'
+import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
+import { useLiquidGlassTheme } from '../../../plugins/builtin/liquid-glass/context'
 
 export function BookmarksPage() {
   const { t } = useTranslation('bookmarks')
+  const glass = useLiquidGlassTheme()
+  const wideToolbar = useMediaQuery('(min-width: 640px)')
+  const mergeButton = wideToolbar && glass?.webgl && glass.animated && glass.elastic
   const state = useBookmarksState()
   const {
     selectedTags,
@@ -167,23 +172,29 @@ export function BookmarksPage() {
 
   const extraActions = (
     <>
-      <button
+      <LiquidGlassButton
         onClick={() => {
           setBatchMode(!batchMode)
           if (batchMode) setSelectedIds([])
         }}
         className={`btn btn-sm p-2 flex-shrink-0 ${batchMode ? 'btn-primary' : 'btn-ghost'}`}
         title={batchMode ? t('toolbar.exitBatchMode') : t('toolbar.batchMode')}
+        aria-label={t('toolbar.batchMode')}
+        aria-pressed={batchMode}
+        tone={batchMode ? 'primary' : 'neutral'}
       >
-        <CheckCircle className="w-4 h-4 lg:hidden" />
-        <CheckSquare className="w-5 h-5 hidden lg:block" />
-      </button>
+        <CheckCircle className="w-4 h-4 lg:hidden" aria-hidden="true" />
+        <CheckSquare className="w-5 h-5 hidden lg:block" aria-hidden="true" />
+      </LiquidGlassButton>
       <Link
         to="/bookmarks/trash"
-        className="btn btn-sm btn-ghost p-2 flex-shrink-0"
+        className="btn btn-sm btn-ghost p-2 flex-shrink-0 lg-surface lg-surface--action"
         title={t('toolbar.trash')}
+        aria-label={t('toolbar.trash')}
+        data-lg-tone="neutral"
       >
-        <Trash2 className="w-4 h-4 lg:w-5 lg:h-5" />
+        <LiquidGlassSurface kind="action" tone="neutral" />
+        <Trash2 className="w-4 h-4 lg:w-5 lg:h-5" aria-hidden="true" />
       </Link>
       <ShellSwitcher
         page="home"
@@ -193,11 +204,31 @@ export function BookmarksPage() {
         className="btn btn-sm btn-ghost p-2 flex-shrink-0"
       />
       <button
+        type="button"
         onClick={() => handleOpenForm()}
-        className="btn btn-sm btn-primary p-2 flex-shrink-0"
+        className="btn btn-sm btn-primary lg-surface lg-surface--action p-2 flex-shrink-0"
         title={t('toolbar.addBookmark')}
+        aria-label={t('toolbar.addBookmark')}
+        aria-haspopup="dialog"
+        aria-expanded={showForm && !editingBookmark}
+        data-lg-tone="primary"
+        data-lg-merge={mergeButton ? '' : undefined}
       >
-        <Plus className="w-4 h-4 lg:w-5 lg:h-5" strokeWidth={2.5} />
+        <LiquidGlassSurface
+          kind="action"
+          tone="primary"
+          droplet={mergeButton ? (showForm && !editingBookmark ? 'merged' : 'apart') : undefined}
+        />
+        {mergeButton ? (
+          <>
+            <span aria-hidden="true">{t('toolbar.addBookmark')}</span>
+            <span className="lg-action-drop" data-glass-drop="" aria-hidden="true">
+              <Plus size={18} strokeWidth={2.5} />
+            </span>
+          </>
+        ) : (
+          <Plus className="w-4 h-4 lg:w-5 lg:h-5" strokeWidth={2.5} aria-hidden="true" />
+        )}
       </button>
     </>
   )

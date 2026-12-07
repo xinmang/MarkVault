@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useThemeStore } from '@/stores/themeStore'
 import { toggleThemeWithTransition } from '@/lib/theme-transition'
 import { useBuiltinPlugin } from '@/plugins/context'
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 export function ThemeToggle() {
   const { t } = useTranslation('common')
@@ -17,7 +18,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
+    <LiquidGlassButton
       type="button"
       onClick={handleClick}
       className="btn btn-sm btn-ghost inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center p-2"
@@ -47,6 +48,6 @@ export function ThemeToggle() {
           />
         </svg>
       )}
-    </button>
+    </LiquidGlassButton>
   )
 }

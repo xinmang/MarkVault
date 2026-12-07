@@ -17,7 +17,7 @@
 /* ASCII 终端主题：边框、按钮与动画都用字符绘制，同样通过 data-experimental-ui 与其他主题互斥 */
 @import './themes/ascii.css';
 
-/* 液态玻璃主题：半透明玻璃材质，按钮与指针水滴靠近时融合，同样通过 data-experimental-ui 与其他主题互斥 */
+/* 液态玻璃主题：通过 data-experimental-ui 启用玻璃材质与 WebGL2 表面样式 */
 @import './themes/liquid-glass.css';
 
 /* 界面动效（设置 → 动效），需在主题之后加载以便覆盖主题的悬停与入场动画 */

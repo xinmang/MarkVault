@@ -98,6 +98,7 @@
     "selectSort": "Select sort order"
   },
   "nav": {
+    "primaryNavigation": "Main navigation",
     "home": "Go to Home",
     "bookmarks": "Bookmarks",
     "tabGroups": "Tab Groups",
@@ -158,6 +159,7 @@
     "submit": "Submit",
     "reset": "Reset",
     "clear": "Clear",
+    "clearSearch": "Clear search",
     "search": "Search",
     "filter": "Filter",
     "sort": "Sort",

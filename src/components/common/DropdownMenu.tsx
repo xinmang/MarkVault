@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Check } from 'lucide-react'
 import { Z_INDEX } from '@/lib/constants/z-index'
+import { useGlassMenu } from '../../../plugins/builtin/liquid-glass/useGlassMenu'
 
 export interface MenuItem {
   label: string
@@ -18,83 +27,84 @@ interface DropdownMenuProps {
   trigger: React.ReactNode
   items: MenuItem[]
   align?: 'left' | 'right'
+  liquidGlass?: boolean
 }
 
-export function DropdownMenu({ trigger, items, align = 'right' }: DropdownMenuProps) {
+const glassCanvasStyle = {
+  position: 'absolute',
+  zIndex: -1,
+  maxWidth: 'none',
+  width: 0,
+  height: 0,
+  pointerEvents: 'none',
+} as const
+
+export function DropdownMenu({
+  trigger,
+  items,
+  align = 'right',
+  liquidGlass = false,
+}: DropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, right: 0 })
+  const [isClosing, setIsClosing] = useState(false)
   const triggerRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const present = isOpen || isClosing
+  const glass = useGlassMenu(liquidGlass, present)
 
-  // 更新菜单位置
-  useEffect(() => {
-    if (isOpen && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect()
-      setMenuPosition({
-        top: rect.bottom + 4, // 4px gap
-        left: align === 'left' ? rect.left : 0,
-        right: align === 'right' ? window.innerWidth - rect.right : 0,
-      })
+  const close = useCallback(() => {
+    if (menuRef.current?.contains(document.activeElement)) {
+      triggerRef.current
+        ?.querySelector<HTMLElement>('button, a[href], [tabindex]')
+        ?.focus({ preventScroll: true })
+    }
+    setIsClosing(Boolean(menuRef.current?.hasAttribute('data-glass-active')))
+    setIsOpen(false)
+  }, [])
+
+  // 首帧就给玻璃引擎正确的菜单边界，菜单仍贴着触发器并避开屏幕边缘。
+  useLayoutEffect(() => {
+    const panel = menuRef.current
+    const anchor = triggerRef.current
+    if (!isOpen || !panel || !anchor) return
+    const place = () => {
+      const rect = anchor.getBoundingClientRect()
+      const width = panel.offsetWidth
+      const height = panel.offsetHeight
+      const gap = 4
+      const padding = 10
+      const below = rect.bottom + gap
+      const above = rect.top - height - gap
+      const opensAbove = below + height > window.innerHeight - padding && above >= padding
+      const top = opensAbove
+        ? above
+        : Math.max(padding, Math.min(below, window.innerHeight - height - padding))
+      const x = align === 'left' ? rect.left : rect.right - width
+      panel.style.top = `${top}px`
+      panel.style.left = `${Math.max(padding, Math.min(x, window.innerWidth - width - padding))}px`
+      panel.dataset.side = opensAbove ? 'top' : 'bottom'
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
     }
   }, [isOpen, align])
 
-  // 调整菜单位置，确保不超出屏幕
   useEffect(() => {
-    if (isOpen && menuRef.current && triggerRef.current) {
-      const menuRect = menuRef.current.getBoundingClientRect()
-      const triggerRect = triggerRef.current.getBoundingClientRect()
-      const gap = 4
-      const padding = 10 // 距离屏幕边缘的最小距离
-
-      let adjustedTop = triggerRect.bottom + gap
-      let adjustedLeft = menuPosition.left
-      let adjustedRight = menuPosition.right
-
-      // 检查垂直方向溢出
-      if (adjustedTop + menuRect.height > window.innerHeight) {
-        // 尝试显示在触发器上方
-        const topPosition = triggerRect.top - menuRect.height - gap
-        if (topPosition >= padding) {
-          adjustedTop = topPosition
-        } else {
-          // 如果上方也放不下，则贴近屏幕底部
-          adjustedTop = window.innerHeight - menuRect.height - padding
-        }
-      }
-
-      // 检查水平方向溢出
-      if (align === 'left') {
-        // 左对齐：检查右侧是否溢出
-        if (adjustedLeft + menuRect.width > window.innerWidth - padding) {
-          adjustedLeft = window.innerWidth - menuRect.width - padding
-        }
-        // 检查左侧是否溢出
-        if (adjustedLeft < padding) {
-          adjustedLeft = padding
-        }
-      } else {
-        // 右对齐：检查左侧是否溢出
-        const leftEdge = window.innerWidth - adjustedRight - menuRect.width
-        if (leftEdge < padding) {
-          adjustedRight = window.innerWidth - menuRect.width - padding
-        }
-        // 检查右侧是否溢出
-        if (adjustedRight < padding) {
-          adjustedRight = padding
-        }
-      }
-
-      // 应用调整后的位置
-      menuRef.current.style.top = `${adjustedTop}px`
-      if (align === 'left') {
-        menuRef.current.style.left = `${adjustedLeft}px`
-        menuRef.current.style.right = 'auto'
-      } else {
-        menuRef.current.style.right = `${adjustedRight}px`
-        menuRef.current.style.left = 'auto'
-      }
+    if (!isClosing) return
+    const hold = glass.hold.current
+    const finish = () => setIsClosing(false)
+    hold?.addEventListener('animationend', finish)
+    // 失去 WebGL 上下文或切换动效设置时，收尾也会完成。
+    const timeout = window.setTimeout(finish, glass.active ? 900 : 0)
+    return () => {
+      hold?.removeEventListener('animationend', finish)
+      window.clearTimeout(timeout)
     }
-  }, [isOpen, menuPosition, align])
+  }, [isClosing, glass.active, glass.hold])
 
   // 点击外部关闭
   useEffect(() => {
@@ -105,7 +115,7 @@ export function DropdownMenu({ trigger, items, align = 'right' }: DropdownMenuPr
         menuRef.current &&
         !menuRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false)
+        close()
       }
     }
 
@@ -116,38 +126,58 @@ export function DropdownMenu({ trigger, items, align = 'right' }: DropdownMenuPr
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [isOpen])
+  }, [isOpen, close])
 
-  // 按 Escape 关闭；焦点在菜单里时交还给触发按钮，避免随菜单一起消失
+  // 与选择菜单项一样，Escape 会把焦点还给触发按钮。
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (menuRef.current?.contains(document.activeElement)) {
-        triggerRef.current?.querySelector<HTMLElement>('button, a[href], [tabindex]')?.focus()
-      }
-      setIsOpen(false)
+      close()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
+  }, [isOpen, close])
+
+  const control = isValidElement<{ 'aria-expanded'?: boolean }>(trigger)
+    ? cloneElement(trigger, { 'aria-expanded': isOpen })
+    : trigger
 
   return (
     <>
-      <div ref={triggerRef} onClick={() => setIsOpen(!isOpen)}>
-        {trigger}
+      <div
+        ref={triggerRef}
+        className={glass.active ? 'lg-menu-anchor' : undefined}
+        onClick={() => {
+          if (isOpen) close()
+          else {
+            setIsClosing(false)
+            setIsOpen(true)
+          }
+        }}
+      >
+        {glass.active && <canvas aria-hidden="true" ref={glass.anchor} style={glassCanvasStyle} />}
+        {control}
       </div>
 
-      {isOpen &&
+      {present &&
         createPortal(
           <DropdownMenuPanel
             panelRef={menuRef}
             items={items}
-            onClose={() => setIsOpen(false)}
+            onClose={close}
+            closing={isClosing}
+            glass={glass.active}
+            decoration={
+              glass.active && (
+                <>
+                  <canvas aria-hidden="true" ref={glass.panel} style={glassCanvasStyle} />
+                  <span aria-hidden="true" ref={glass.hold} data-glass-hold="" />
+                  <span aria-hidden="true" ref={glass.shadow} className="lg-menu-shadow" />
+                </>
+              )
+            }
             style={{
-              top: `${menuPosition.top}px`,
-              left: align === 'left' ? `${menuPosition.left}px` : 'auto',
-              right: align === 'right' ? `${menuPosition.right}px` : 'auto',
               zIndex: Z_INDEX.DROPDOWN,
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
@@ -165,45 +195,73 @@ interface DropdownMenuPanelProps {
   onClose: () => void
   style?: React.CSSProperties
   panelRef?: React.Ref<HTMLDivElement>
+  glass?: boolean
+  closing?: boolean
+  decoration?: React.ReactNode
 }
 
 /** 菜单面板本身。与定位、开合逻辑分开，不依赖浏览器环境，便于单独渲染和测试。 */
-export function DropdownMenuPanel({ items, onClose, style, panelRef }: DropdownMenuPanelProps) {
+export function DropdownMenuPanel({
+  items,
+  onClose,
+  style,
+  panelRef,
+  glass,
+  closing,
+  decoration,
+}: DropdownMenuPanelProps) {
+  const contents = items.map((item, index) => (
+    <div key={index} role="none">
+      {item.divider && index > 0 && <div role="separator" className="my-1 h-px bg-border" />}
+      <button
+        type="button"
+        role={item.selected === undefined ? 'menuitem' : 'menuitemradio'}
+        aria-checked={item.selected}
+        tabIndex={closing ? -1 : undefined}
+        data-glass-item={glass ? '' : undefined}
+        style={glass ? ({ '--glass-i': index } as React.CSSProperties) : undefined}
+        onClick={() => {
+          if (!item.disabled) {
+            item.onClick()
+            onClose()
+          }
+        }}
+        disabled={item.disabled}
+        className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left transition-colors ${
+          item.danger
+            ? 'text-destructive hover:bg-destructive/10'
+            : item.selected
+              ? 'text-primary hover:bg-muted'
+              : 'text-foreground hover:bg-muted'
+        } ${item.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
+        <span className="flex-1">{item.label}</span>
+        {item.selected && <Check className="w-4 h-4 flex-shrink-0" aria-hidden="true" />}
+      </button>
+    </div>
+  ))
+
   return (
     <div
       ref={panelRef}
-      role="menu"
+      role={glass ? undefined : 'menu'}
+      aria-hidden={closing || undefined}
+      data-glass-popup={glass ? '' : undefined}
+      data-glass-skip={glass ? '' : undefined}
+      data-open={glass && !closing ? '' : undefined}
+      data-ending-style={closing ? '' : undefined}
       className="vibehub-popover fixed w-56 rounded shadow-2xl border py-1"
       style={style}
     >
-      {items.map((item, index) => (
-        <div key={index} role="none">
-          {item.divider && index > 0 && <div role="separator" className="my-1 h-px bg-border" />}
-          <button
-            type="button"
-            role={item.selected === undefined ? 'menuitem' : 'menuitemradio'}
-            aria-checked={item.selected}
-            onClick={() => {
-              if (!item.disabled) {
-                item.onClick()
-                onClose()
-              }
-            }}
-            disabled={item.disabled}
-            className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left transition-colors ${
-              item.danger
-                ? 'text-destructive hover:bg-destructive/10'
-                : item.selected
-                  ? 'text-primary hover:bg-muted'
-                  : 'text-foreground hover:bg-muted'
-            } ${item.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-          >
-            {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
-            <span className="flex-1">{item.label}</span>
-            {item.selected && <Check className="w-4 h-4 flex-shrink-0" aria-hidden="true" />}
-          </button>
+      {decoration}
+      {glass ? (
+        <div role="menu" data-glass-list="">
+          {contents}
         </div>
-      ))}
+      ) : (
+        contents
+      )}
     </div>
   )
 }

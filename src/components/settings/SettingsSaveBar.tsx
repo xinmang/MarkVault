@@ -6,6 +6,10 @@
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Save, RotateCcw } from 'lucide-react'
+import {
+  LiquidGlassButton,
+  LiquidGlassSurface,
+} from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 interface SettingsSaveBarProps {
   compact?: boolean
@@ -32,27 +36,29 @@ export function SettingsSaveBar({
       {createPortal(
         <div
           data-management-theme={compact ? 'default' : undefined}
-          className="settings-save-bar fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-5xl overflow-hidden rounded-xl border border-border shadow-lg sm:inset-x-6 sm:bottom-4 animate-in slide-in-from-bottom duration-300"
+          className="settings-save-bar lg-surface lg-settings-save-bar fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-5xl overflow-hidden rounded-xl border border-border shadow-lg sm:inset-x-6 sm:bottom-4 animate-in slide-in-from-bottom duration-300"
         >
-          <div className="bg-card/95 backdrop-blur-sm border-t border-border px-4 py-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <LiquidGlassSurface />
+          <div className="lg-settings-save-bar__body bg-card/95 backdrop-blur-sm border-t border-border px-4 py-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-sm text-muted-foreground">{t('message.unsavedChanges')}</span>
             <div className="flex justify-end gap-2">
-              <button
+              <LiquidGlassButton
                 onClick={onDiscard}
                 disabled={isSaving}
                 className="btn btn-ghost btn-sm min-h-11 flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {t('action.discard')}
-              </button>
-              <button
+              </LiquidGlassButton>
+              <LiquidGlassButton
+                tone="primary"
                 onClick={onSave}
                 disabled={isSaving}
                 className="btn btn-primary btn-sm min-h-11 flex items-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
                 {isSaving ? t('action.saving') : t('action.save')}
-              </button>
+              </LiquidGlassButton>
             </div>
           </div>
         </div>,

@@ -269,7 +269,12 @@ export function ExperimentalFeaturesProvider({
     <ExperimentalFeaturesContext.Provider value={value}>
       <AppearancePreviewContext.Provider value={setAppearancePreview}>
         <BookmarkHoverCardProvider settings={value.hoverCard} urlPrivacy={value.urlPrivacy}>
-          {children}
+          <LiquidGlass
+            enabled={applyThemeToDocument && value.liquidGlassTheme.enabled}
+            animated={motion.active}
+          >
+            {children}
+          </LiquidGlass>
         </BookmarkHoverCardProvider>
       </AppearancePreviewContext.Provider>
       <VibeHubCursor
@@ -286,10 +291,6 @@ export function ExperimentalFeaturesProvider({
         enabled={
           applyThemeToDocument && value.asciiTheme.enabled && !value.liquidGlassTheme.enabled
         }
-        animated={motion.active}
-      />
-      <LiquidGlass
-        enabled={applyThemeToDocument && value.liquidGlassTheme.enabled}
         animated={motion.active}
       />
       <MotionEffects enabled={applyThemeToDocument && motion.active} />

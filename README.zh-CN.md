@@ -114,10 +114,11 @@ pnpm dev           # 可选，另开终端：Vite 开发服务器，http://local
 
 ## 致谢
 
-MarkVault 用到了以下两个项目：
+MarkVault 用到了以下项目：
 
 - **[TMarks](https://github.com/ai-tmarks/tmarks)**，作者 TMarks Team。MarkVault 基于它改造：整理了仓库结构，后端改为 Go 单程序、本地 SQLite 与对象存储，并扩展了数据迁移、Agent / MCP 接入和界面偏好。仓库保留 TMarks Team 署名，沿用 CC BY-NC 4.0 许可证。MarkVault 是独立修改版本，不代表上游项目。
 - **[ascii-sharks](https://github.com/stackedlol/ascii-sharks)**（MIT）。ASCII 海洋背景（鲨鱼、海豚或两者混合）参考了该项目用 ASCII 字符展示海洋的方式，鱼群模拟和字符渲染改编自它。原许可证保存在 [plugins/builtin/ocean/engine/LICENSE](plugins/builtin/ocean/engine/LICENSE)。
+- **[Liquid Glass](https://github.com/bilalgursen/liquid-glass)**，作者 Bilal Abdullah Gürşen（MIT）。MarkVault 的液态玻璃主题复用了该项目的 WebGL2 折射、弹性按钮、菜单动画和滑动透镜。仓库保留了[上游许可证](public/licenses/bilalgursen-liquid-glass.txt)。
 
 ## 许可证
 

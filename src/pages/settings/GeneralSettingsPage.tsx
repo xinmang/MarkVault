@@ -55,8 +55,6 @@ import { TagDisplaySettings } from '@/components/settings/TagDisplaySettings'
 import { ThemeSettingsTab, type InterfaceTheme } from '@/components/settings/tabs/ThemeSettingsTab'
 import { ShellPicker } from '../../../plugins/builtin/shells/ShellPicker'
 import { CanvasModeSettings } from '../../../plugins/builtin/canvas/CanvasModeSettings'
-import { LiquidGlassPlayground } from '../../../plugins/builtin/liquid-glass/LiquidGlassPlayground'
-import { resolveLiquidGlassConfig } from '../../../plugins/builtin/liquid-glass/settings'
 import { SiteSettingsTab } from '@/components/settings/tabs/SiteSettingsTab'
 import {
   MotionPluginSettings,
@@ -64,7 +62,6 @@ import {
 } from '@/components/settings/tabs/MotionSettingsTab'
 import {
   useAppearancePreview,
-  useExperimentalFeatures,
   type AppearancePreview,
 } from '@/contexts/ExperimentalFeaturesContext'
 import { MOTION_PREFERENCE_KEYS, resolveMotionSettings } from '@/lib/motion'
@@ -146,7 +143,6 @@ export function GeneralSettingsPage() {
   const glassPlugin = directory?.plugins.find(
     (plugin) => plugin.manifest.id === 'markvault.liquid-glass'
   )
-  const { motion } = useExperimentalFeatures()
   const classicPlugin = directory?.plugins.find(
     (plugin) => plugin.manifest.id === 'markvault.classic'
   )
@@ -491,11 +487,14 @@ export function GeneralSettingsPage() {
             </div>
           </div>
           <button
+            type="button"
             onClick={handleLogout}
-            className="btn btn-ghost btn-sm flex items-center gap-2 text-error hover:bg-error/10 flex-shrink-0"
+            className="btn btn-ghost btn-sm lg-feedback flex items-center gap-2 text-error hover:bg-error/10 flex-shrink-0"
+            data-lg-tone="danger"
             title={t('action.logout')}
+            aria-label={t('action.logout')}
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">{t('action.logout')}</span>
           </button>
         </div>
@@ -535,13 +534,9 @@ export function GeneralSettingsPage() {
                   <PluginSettingsForm plugin={asciiPlugin} />
                 </SettingsSection>
               )}
-              {/* 液态玻璃的选项和融合演示同样只在主题生效时出现 */}
+              {/* 液态玻璃选项只在主题生效时出现 */}
               {!safe && glassPlugin && isPluginRunning(glassPlugin) && (
                 <SettingsSection icon={Droplets} title={t('plugins:liquidGlass.options')}>
-                  <LiquidGlassPlayground
-                    fusion={resolveLiquidGlassConfig(glassPlugin.config).fusion}
-                    animated={motion.active}
-                  />
                   <PluginSettingsForm plugin={glassPlugin} />
                 </SettingsSection>
               )}

@@ -72,6 +72,7 @@ export function SearchBar({
 
       {/* 排序菜单 - 仅图标 */}
       <DropdownMenu
+        liquidGlass
         trigger={
           <button
             type="button"
@@ -99,6 +100,7 @@ export function SearchBar({
       {/* 布局菜单 - 只有一种布局可用时不显示 */}
       {onLayoutChange && layouts && layouts.length > 1 && (
         <DropdownMenu
+          liquidGlass
           trigger={
             <button
               type="button"

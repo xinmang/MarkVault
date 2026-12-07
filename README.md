@@ -114,10 +114,11 @@ Bug reports and feature requests go to [MarkVault Issues](https://github.com/xin
 
 ## Acknowledgements
 
-MarkVault builds on two projects:
+MarkVault builds on these projects:
 
 - **[TMarks](https://github.com/ai-tmarks/tmarks)** by the TMarks Team. MarkVault is adapted from it: the repository was reorganised, the backend became a single Go program with local SQLite and object storage, and data migration, Agent / MCP access and interface preferences were extended. The TMarks Team attribution is kept and the CC BY-NC 4.0 license is retained. MarkVault is an independent modified version and does not represent the upstream project.
 - **[ascii-sharks](https://github.com/stackedlol/ascii-sharks)** (MIT). The ASCII ocean background (sharks, dolphins or both) follows this project's way of drawing an ocean in ASCII characters, and its fish simulation and character rendering are adapted from it. The original license is kept in [plugins/builtin/ocean/engine/LICENSE](plugins/builtin/ocean/engine/LICENSE).
+- **[Liquid Glass](https://github.com/bilalgursen/liquid-glass)** by Bilal Abdullah Gürşen (MIT). MarkVault's Liquid Glass theme adapts its WebGL2 refraction, elastic buttons, dropdown animations, and sliding selection lens. See the [upstream license](public/licenses/bilalgursen-liquid-glass.txt).
 
 ## License
 

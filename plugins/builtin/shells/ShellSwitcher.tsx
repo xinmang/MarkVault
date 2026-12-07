@@ -26,6 +26,7 @@ export function ShellSwitcher({
   const label = t('shells.switch', { name: t(`shells.${page}.${active}.name`) })
   return (
     <DropdownMenu
+      liquidGlass
       trigger={
         <button
           type="button"

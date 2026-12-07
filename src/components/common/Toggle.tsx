@@ -1,3 +1,5 @@
+import { LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
+
 interface ToggleProps {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -32,7 +34,16 @@ export function Toggle({
         data-state={checked ? 'on' : 'off'}
         aria-hidden="true"
       >
-        <span className="settings-toggle__thumb" />
+        <span
+          className="settings-toggle__thumb lg-surface"
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === 'transform') {
+              event.currentTarget.dispatchEvent(new Event('glass-measure'))
+            }
+          }}
+        >
+          <LiquidGlassSurface kind="thumb" />
+        </span>
       </span>
       {(label || description) && (
         <div className="ml-3">

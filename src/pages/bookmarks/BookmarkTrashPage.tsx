@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { MobileHeader } from '@/components/common/MobileHeader'
 import { TrashBookmarkItem } from './TrashBookmarkItem'
+import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 export function BookmarkTrashPage() {
   const { t } = useTranslation('bookmarks')
@@ -130,12 +131,13 @@ export function BookmarkTrashPage() {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <p className="text-destructive mb-4">{error}</p>
-          <button
+          <LiquidGlassButton
             onClick={loadTrash}
             className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+            tone="primary"
           >
             {t('trash.retry')}
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
     )
@@ -160,8 +162,10 @@ export function BookmarkTrashPage() {
             <div className="mb-8">
               <Link
                 to="/bookmarks"
-                className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4 transition-colors"
+                className="lg-trash-back inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4 transition-colors lg-surface lg-surface--action"
+                data-lg-tone="neutral"
               >
+                <LiquidGlassSurface kind="action" tone="neutral" />
                 <ArrowLeft className="w-5 h-5" />
                 <span>{t('trash.backToBookmarks')}</span>
               </Link>
@@ -174,13 +178,14 @@ export function BookmarkTrashPage() {
                   <p className="text-muted-foreground">{t('trash.warning')}</p>
                 </div>
                 {bookmarks.length > 0 && (
-                  <button
+                  <LiquidGlassButton
                     onClick={handleEmptyTrash}
                     className="flex items-center gap-2 px-4 py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
+                    tone="danger"
                   >
                     <Trash2 className="w-4 h-4" />
                     {t('trash.emptyTrash')}
-                  </button>
+                  </LiquidGlassButton>
                 )}
               </div>
             </div>
@@ -189,13 +194,14 @@ export function BookmarkTrashPage() {
           {/* 移动端清空按钮 */}
           {isMobile && bookmarks.length > 0 && (
             <div className="mb-4 flex justify-end">
-              <button
+              <LiquidGlassButton
                 onClick={handleEmptyTrash}
                 className="flex items-center gap-2 px-3 py-1.5 text-sm bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
+                tone="danger"
               >
                 <Trash2 className="w-4 h-4" />
                 {t('trash.empty')}
-              </button>
+              </LiquidGlassButton>
             </div>
           )}
 
@@ -231,6 +237,7 @@ export function BookmarkTrashPage() {
           {/* Confirm Dialog */}
           <ConfirmDialog
             isOpen={confirmDialog.isOpen}
+            destructive={confirmDialog.isDanger}
             title={confirmDialog.title}
             message={confirmDialog.message}
             onConfirm={confirmDialog.onConfirm}

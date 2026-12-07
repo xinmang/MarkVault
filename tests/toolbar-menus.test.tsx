@@ -44,6 +44,21 @@ describe('工具栏下拉菜单', () => {
     expect(html).toContain('vibehub-popover')
   })
 
+  it('菜单收回时退出无障碍树，关闭中的选项不再接受 Tab 焦点', () => {
+    const html = renderToStaticMarkup(
+      <DropdownMenuPanel
+        glass
+        closing
+        decoration={<canvas aria-hidden="true" />}
+        onClose={noop}
+        items={[{ label: '卡片', selected: true, onClick: noop }]}
+      />
+    )
+    expect(html).toMatch(/^<div aria-hidden="true"[^>]*data-ending-style=""/)
+    expect(html).toMatch(/<canvas[^>]*><\/canvas><div role="menu"/)
+    expect(html).toMatch(/role="menuitemradio"[^>]*tabindex="-1"/)
+  })
+
   it('书签工具栏的排序、可见性和视图都是带菜单的按钮，显示当前项', () => {
     const html = renderToStaticMarkup(
       <SearchToolbar

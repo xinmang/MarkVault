@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useThemeStore, type ColorTheme } from '@/stores/themeStore'
 import { useBuiltinPlugin } from '@/plugins/context'
 import { COLOR_THEME_OPTIONS } from '@/lib/color-themes'
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 const DEFAULT_COLOR_THEME_OPTION: { id: ColorTheme; swatch: string } = {
   id: 'default',
@@ -53,7 +54,7 @@ export function ColorThemeSelector() {
   if (!enabled) return null
   return (
     <div ref={pickerRef} className="color-theme-picker">
-      <button
+      <LiquidGlassButton
         ref={triggerRef}
         type="button"
         className="color-theme-trigger"
@@ -69,7 +70,7 @@ export function ColorThemeSelector() {
           style={{ backgroundColor: currentTheme.swatch }}
           aria-hidden="true"
         />
-      </button>
+      </LiquidGlassButton>
 
       {isOpen && (
         <div

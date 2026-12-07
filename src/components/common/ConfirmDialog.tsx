@@ -1,7 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Z_INDEX } from '@/lib/constants/z-index'
+import {
+  LiquidGlassButton,
+  LiquidGlassSurface,
+} from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 interface ConfirmDialogProps {
   isOpen: boolean
@@ -10,6 +14,7 @@ interface ConfirmDialogProps {
   confirmText?: string
   cancelText?: string
   type?: 'info' | 'warning' | 'error' | 'success'
+  destructive?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -21,25 +26,33 @@ export function ConfirmDialog({
   confirmText,
   cancelText,
   type = 'warning',
+  destructive = type === 'error',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const { t } = useTranslation('common')
+  const titleId = useId()
+  const messageId = useId()
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
 
   // 使用翻译的默认值
   const displayTitle = title ?? t('dialog.confirmTitle')
   const displayConfirmText = confirmText ?? t('button.confirm')
   const displayCancelText = cancelText ?? t('button.cancel')
 
-  // 阻止背景滚动
+  // 初始焦点放在取消按钮，关闭后还给打开对话框的控件。
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    if (!isOpen) return
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    cancelRef.current?.focus({ preventScroll: true })
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true })
+      }
     }
   }, [isOpen])
 
@@ -90,6 +103,7 @@ export function ConfirmDialog({
   const dialogContent = (
     <div
       className="vibehub-modal-layer fixed inset-0 flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+      data-glass-skip=""
       style={{ zIndex: Z_INDEX.CONFIRM_DIALOG }}
     >
       <div
@@ -98,9 +112,22 @@ export function ConfirmDialog({
       />
 
       <div
-        className="vibehub-modal-panel relative card rounded-2xl sm:rounded-3xl shadow-2xl border max-w-md w-full animate-scale-in p-6 sm:p-8"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab') return
+          const edge = event.shiftKey ? cancelRef.current : confirmRef.current
+          if (event.target !== edge) return
+          event.preventDefault()
+          const other = event.shiftKey ? confirmRef.current : cancelRef.current
+          other?.focus()
+        }}
+        className="vibehub-modal-panel lg-surface lg-surface--dialog relative card rounded-2xl sm:rounded-3xl shadow-2xl border max-w-md w-full animate-scale-in p-6 sm:p-8"
         style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
       >
+        <LiquidGlassSurface />
         <div className="flex justify-center mb-4 sm:mb-6">
           <div
             className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl ${styles.icon} ${styles.iconRing} ring-4 sm:ring-8 flex items-center justify-center shadow-lg`}
@@ -161,19 +188,30 @@ export function ConfirmDialog({
         </div>
 
         <div className="text-center mb-6 sm:mb-8">
-          <h3 className="font-bold text-xl sm:text-2xl mb-2 sm:mb-3 text-foreground">
+          <h3 id={titleId} className="font-bold text-xl sm:text-2xl mb-2 sm:mb-3 text-foreground">
             {displayTitle}
           </h3>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{message}</p>
+          <p id={messageId} className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {message}
+          </p>
         </div>
 
         <div className="flex gap-2 sm:gap-3">
-          <button onClick={onCancel} className="btn btn-outline flex-1 min-h-[44px]">
+          <LiquidGlassButton
+            ref={cancelRef}
+            onClick={onCancel}
+            className="btn btn-outline flex-1 min-h-[44px]"
+          >
             {displayCancelText}
-          </button>
-          <button onClick={onConfirm} className="btn flex-1 min-h-[44px]">
+          </LiquidGlassButton>
+          <LiquidGlassButton
+            ref={confirmRef}
+            tone={destructive ? 'danger' : 'primary'}
+            onClick={onConfirm}
+            className="btn flex-1 min-h-[44px]"
+          >
             {displayConfirmText}
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
     </div>

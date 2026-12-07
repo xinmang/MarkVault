@@ -675,7 +675,7 @@
     },
     "tip": {
       "title": "Theme design notes",
-      "description": "VibeHub emphasizes crisp borders and fast feedback; UI/UX Pro Max uses soft surfaces, clear hierarchy, and restrained shadows; ASCII terminal draws borders, buttons and the background with characters; Liquid Glass turns the interface into translucent glass whose buttons and pointer droplet attract and fuse when close; Classic keeps the current MarkVault styling."
+      "description": "VibeHub emphasizes crisp borders and fast feedback; UI/UX Pro Max uses soft surfaces, clear hierarchy, and restrained shadows; ASCII terminal draws borders, buttons and the background with characters; Liquid Glass bends and frosts the background with translucent surfaces and highlights; Classic keeps the current MarkVault styling."
     },
     "options": {
       "default": {
@@ -700,7 +700,7 @@
       },
       "liquid-glass": {
         "title": "Liquid Glass",
-        "description": "Translucent glass; buttons and droplets attract and fuse when close."
+        "description": "Frosted, refractive glass with shifting highlights and elastic buttons."
       }
     }
   },

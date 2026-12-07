@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { LiquidGlassButton } from '../../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 interface BatchSelectionPromptProps {
   batchMode: boolean
@@ -32,23 +33,23 @@ export function BatchSelectionPrompt({
             {selectedCount < totalCount && (
               <>
                 <span className="text-border hidden sm:inline">|</span>
-                <button
+                <LiquidGlassButton
                   onClick={onSelectAll}
                   className="text-primary hover:text-primary/80 transition-colors whitespace-nowrap"
                 >
                   {t('batch.selectAll', { count: totalCount })}
-                </button>
+                </LiquidGlassButton>
               </>
             )}
             {selectedCount > 0 && (
               <>
                 <span className="text-border hidden sm:inline">|</span>
-                <button
+                <LiquidGlassButton
                   onClick={onClearSelection}
                   className="text-primary hover:text-primary/80 transition-colors whitespace-nowrap"
                 >
                   {t('batch.cancel')}
-                </button>
+                </LiquidGlassButton>
               </>
             )}
           </div>

@@ -13,6 +13,7 @@ import { TagSelector } from './TagSelector'
 import { ScreenshotLightbox } from './ScreenshotLightbox'
 import { useScreenshotLightbox } from './shared/useScreenshotLightbox'
 import { formatScreenshotMeta } from './shared/screenshot-utils'
+import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 interface BookmarkFormProps {
   bookmark?: Bookmark | null
@@ -70,21 +71,30 @@ export function BookmarkForm({ bookmark, onClose, onSuccess }: BookmarkFormProps
   }, [isPending, onClose, showDeleteConfirm])
 
   return (
-    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4" style={{ zIndex: Z_INDEX.BOOKMARK_FORM }}>
+    <div
+      className="lg-dialog-backdrop fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4"
+      data-glass-skip=""
+      style={{ zIndex: Z_INDEX.BOOKMARK_FORM }}
+    >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="card w-full max-w-4xl max-h-[92vh] flex flex-col min-h-0"
+        className="card lg-surface lg-surface--dialog w-full max-w-4xl max-h-[92vh] flex flex-col min-h-0"
         style={{ backgroundColor: 'var(--card)' }}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) {
+            event.currentTarget.dispatchEvent(new Event('glass-measure'))
+          }
+        }}
       >
+        <LiquidGlassSurface />
         <div className="flex items-center justify-between mb-4 flex-shrink-0">
           <h2 id={titleId} className="text-xl font-bold text-foreground">
             {isEditing ? t('form.editTitle') : t('form.addTitle')}
           </h2>
-          <button
-            type="button"
+          <LiquidGlassButton
             onClick={onClose}
             className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-foreground transition-colors"
             disabled={isPending}
@@ -94,7 +104,7 @@ export function BookmarkForm({ bookmark, onClose, onSuccess }: BookmarkFormProps
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
-          </button>
+          </LiquidGlassButton>
         </div>
 
         {error && (
@@ -263,31 +273,35 @@ export function BookmarkForm({ bookmark, onClose, onSuccess }: BookmarkFormProps
               {/* 按钮 */}
               <div className="flex gap-2">
                 {isEditing && (
-                  <button
-                    type="button"
+                  <LiquidGlassButton
                     onClick={handleDeleteClick}
                     className="btn btn-sm btn-outline border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground px-4"
                     disabled={isPending}
                     title={t('form.delete')}
+                    tone="danger"
                   >
                     {isPending ? t('form.deleting') : t('form.delete')}
-                  </button>
+                  </LiquidGlassButton>
                 )}
-                <button type="submit" className="btn btn-sm px-6" disabled={isPending}>
+                <LiquidGlassButton
+                  type="submit"
+                  className="btn btn-sm px-6"
+                  disabled={isPending}
+                  tone="primary"
+                >
                   {isPending
                     ? t('form.saving')
                     : isEditing
                       ? t('form.save')
                       : t('form.create')}
-                </button>
-                <button
-                  type="button"
+                </LiquidGlassButton>
+                <LiquidGlassButton
                   onClick={onClose}
                   className="btn btn-sm btn-outline px-4"
                   disabled={isPending}
                 >
                   {t('form.cancel')}
-                </button>
+                </LiquidGlassButton>
               </div>
             </div>
           </form>
@@ -402,6 +416,7 @@ function ScreenshotRow({ bookmark }: { bookmark: Bookmark }) {
 
       <ConfirmDialog
         isOpen={confirmOpen}
+        destructive
         title={t('screenshot.deleteTitle')}
         message={t('screenshot.deleteMessage')}
         type="warning"

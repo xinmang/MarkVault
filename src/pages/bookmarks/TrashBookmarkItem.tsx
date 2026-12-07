@@ -59,15 +59,18 @@ export function TrashBookmarkItem({ bookmark, onRestore, onDelete }: TrashBookma
 
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
+            type="button"
             onClick={() => onRestore(bookmark.id, bookmark.title)}
-            className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-success text-success-foreground rounded-lg hover:bg-success/90 transition-colors text-sm"
+            className="lg-feedback flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-success text-success-foreground rounded-lg hover:bg-success/90 transition-colors text-sm"
           >
             <RotateCcw className="w-4 h-4" />
             {t('trash.restore')}
           </button>
           <button
+            type="button"
             onClick={() => onDelete(bookmark.id, bookmark.title)}
-            className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors text-sm"
+            className="lg-feedback flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors text-sm"
+            data-lg-tone="danger"
           >
             <Trash2 className="w-4 h-4" />
             {t('trash.delete')}

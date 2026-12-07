@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PluginState } from '@shared/plugin-types'
 import { Toggle } from '@/components/common/Toggle'
 import { pluginAPI } from './api'
 import { usePlugins } from './context'
 import { localizedText, pluginShortId } from './localize'
+import { LiquidGlassButton } from '../../plugins/builtin/liquid-glass/LiquidGlass'
 import '@/styles/plugin-settings.css'
 
 type Config = Record<string, unknown>
@@ -326,22 +327,32 @@ export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsForm
             ))}
           </select>
         )
-      case 'range':
+      case 'range': {
+        const minimum = field.minimum!
+        const maximum = field.maximum!
+        const rangeValue = typeof value === 'number' ? value : minimum
+        const span = maximum - minimum
+        // 上下限相差过大时，先缩小量级再计算比例，避免溢出。
+        const fraction = Number.isFinite(span)
+          ? (rangeValue - minimum) / span
+          : (rangeValue / 2 - minimum / 2) / (maximum / 2 - minimum / 2)
         return (
           <div className="plugin-form__range">
             <input
               type="range"
-              min={field.minimum}
-              max={field.maximum}
+              min={minimum}
+              max={maximum}
               step={field.integer ? 1 : 'any'}
-              value={typeof value === 'number' ? value : field.minimum}
+              value={rangeValue}
+              style={{ '--lg-range-progress': `${fraction * 100}%` } as CSSProperties}
               disabled={locked}
               onChange={(event) => change(field.name, Number(event.target.value))}
               {...labelled}
             />
-            <output className="plugin-form__value">{String(value ?? field.minimum)}</output>
+            <output className="plugin-form__value">{String(rangeValue)}</output>
           </div>
         )
+      }
       case 'number':
         return (
           <input
@@ -495,22 +506,21 @@ export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsForm
       <div className="plugin-form__actions">
         {dirty && (
           <>
-            <button
-              type="button"
+            <LiquidGlassButton
+              tone="primary"
               className="btn btn-sm btn-primary"
               disabled={locked || invalid.length > 0}
               onClick={() => void save()}
             >
               {t(busy ? 'form.saving' : 'form.save')}
-            </button>
-            <button
-              type="button"
+            </LiquidGlassButton>
+            <LiquidGlassButton
               className="btn btn-sm btn-secondary"
               disabled={busy}
               onClick={() => reset(null)}
             >
               {t('form.revert')}
-            </button>
+            </LiquidGlassButton>
           </>
         )}
         {notice && !dirty && (
@@ -518,14 +528,13 @@ export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsForm
             {t('form.saved')}
           </p>
         )}
-        <button
-          type="button"
+        <LiquidGlassButton
           className="btn btn-sm btn-ghost plugin-form__reset"
           disabled={locked || atDefaults}
           onClick={() => reset(defaults)}
         >
           {t('form.restoreDefaults')}
-        </button>
+        </LiquidGlassButton>
       </div>
     </div>
   )

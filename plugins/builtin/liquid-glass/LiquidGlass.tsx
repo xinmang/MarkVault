@@ -1,35 +1,43 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { useLocation } from 'react-router-dom'
-import { usePlugins } from '@/plugins/context'
+import {
+  forwardRef,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { usePlugins } from '@/plugins/context'
+import { useThemeStore } from '@/stores/themeStore'
+import { LiquidGlassContext, useLiquidGlassTheme } from './context'
 import { resolveLiquidGlassConfig } from './settings'
-import type { GlassFusion } from './fusion'
+import type { GlassDroplet, GlassOptics } from './vendor/glass-layer'
 
-/**
- * 液态玻璃主题里需要脚本的部分：把磨砂强度写成样式变量，并挂载融合图层
- * （指针水滴与按钮的吸附、融合，以及随指针移动的高光）。
- * 玻璃材质、配色和控件形状都在 style.css，由 <html data-experimental-ui="liquid-glass"> 启用。
- * animated 为 false（关闭动效或系统要求减少动态效果）时只保留静态的玻璃界面。
- */
-export function LiquidGlass({ enabled, animated }: { enabled: boolean; animated: boolean }) {
+const GlassLayer = lazy(() => import('./vendor/glass-layer'))
+const GlassLens = lazy(async () => ({
+  default: (await import('./vendor/glass-lens')).GlassLens,
+}))
+
+export function LiquidGlass({
+  enabled,
+  animated,
+  children,
+}: {
+  enabled: boolean
+  animated: boolean
+  children: ReactNode
+}) {
   const { directory } = usePlugins()
-  const { pathname } = useLocation()
-  const finePointer = useMediaQuery('(pointer: fine)')
+  const reduceTransparency = useMediaQuery('(prefers-reduced-transparency: reduce)')
   const rawConfig = directory?.plugins.find(
     (item) => item.manifest.id === 'markvault.liquid-glass'
   )?.config
-  // 匿名页和分享页没有插件目录，使用默认选项
   const config = useMemo(() => resolveLiquidGlassConfig(rawConfig), [rawConfig])
-
-  const lens = useRef<HTMLDivElement>(null)
-  const rim = useRef<SVGPathElement>(null)
-  const fusion = useRef<GlassFusion | null>(null)
-  // 分享页的访客读不到分享者的选项，指针水滴会盖在别人的页面上，分享页只保留随指针移动的高光
-  const droplet = config.droplet && !pathname.startsWith('/share/')
-  const interactive = enabled && animated && finePointer && (droplet || config.highlight)
-  const options = useRef({ droplet, highlight: config.highlight, fusion: config.fusion })
-  options.current = { droplet, highlight: config.highlight, fusion: config.fusion }
+  const glass = useMemo(
+    () => (enabled ? { ...config, animated, webgl: !reduceTransparency } : null),
+    [enabled, reduceTransparency, config, animated]
+  )
 
   useEffect(() => {
     if (!enabled) return
@@ -40,42 +48,103 @@ export function LiquidGlass({ enabled, animated }: { enabled: boolean; animated:
     }
   }, [enabled, config.frost])
 
-  // 融合图层：不需要时不加载计算代码
-  useEffect(() => {
-    if (!interactive || !lens.current || !rim.current) return
-    const lensElement = lens.current
-    const rimElement = rim.current
-    let cancelled = false
-    void import('./fusion').then(({ GlassFusion }) => {
-      if (!cancelled) fusion.current = new GlassFusion(lensElement, rimElement, options.current)
-    })
-    return () => {
-      cancelled = true
-      fusion.current?.destroy()
-      fusion.current = null
-    }
-  }, [interactive])
+  return <LiquidGlassContext.Provider value={glass}>{children}</LiquidGlassContext.Provider>
+}
 
-  useEffect(() => {
-    fusion.current?.setOptions({ droplet, highlight: config.highlight, fusion: config.fusion })
-  }, [droplet, config.highlight, config.fusion])
+/** 放在现有控件内，由上游绘制底层玻璃，内容与事件仍由控件自己处理。 */
+export function LiquidGlassSurface({
+  kind = 'panel',
+  droplet,
+  tone = 'primary',
+}: {
+  kind?: 'panel' | 'search' | 'action' | 'preview' | 'thumb'
+  droplet?: GlassDroplet
+  tone?: GlassButtonTone
+}) {
+  const glass = useLiquidGlassTheme()
+  const animated = glass?.animated ?? false
+  const action = kind === 'action'
+  const thumb = kind === 'thumb'
+  const elastic = animated && action && Boolean(glass?.elastic)
+  const tinted = action && tone !== 'neutral'
+  const optics = useMemo<GlassOptics>(
+    () => ({
+      bendMode: 'bezel',
+      tintColor: thumb ? '#fff' : undefined,
+      bendDepth: 0.72,
+      refraction: (glass?.refraction ?? 100) * 0.024,
+      dispersion: 0.42,
+      rimShine: 0.82,
+      light: tinted ? 0.48 : 0.65,
+      borderColor: '#ffffff',
+      borderAlpha: 0.52,
+      shadow: action ? 0.8 : thumb ? 0.9 : 0.5,
+      saturation: 1.25,
+      frostMix: 0.68,
+      cursorLight: animated && Boolean(glass?.highlight),
+      dark: { borderAlpha: 0.29 },
+    }),
+    [action, animated, glass?.highlight, glass?.refraction, thumb, tinted]
+  )
 
-  if (!interactive || typeof document === 'undefined') return null
-  return createPortal(
-    <div className="lg-fusion" aria-hidden="true">
-      <div ref={lens} className="lg-fusion__lens" />
-      <svg className="lg-fusion__rim">
-        <defs>
-          <linearGradient id="lg-fusion-rim" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="0.42" stopColor="#fff" stopOpacity="0.18" />
-            <stop offset="0.62" stopColor="#fff" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
-          </linearGradient>
-        </defs>
-        <path ref={rim} d="" />
-      </svg>
-    </div>,
-    document.body
+  if (!glass?.webgl) return null
+
+  return (
+    <Suspense fallback={null}>
+      <GlassLayer
+        material="clear"
+        blur={
+          action || kind === 'preview' || thumb
+            ? 3
+            : kind === 'search'
+              ? glass.frost * 0.55
+              : glass.frost
+        }
+        tint={tinted ? 0.92 : action || thumb ? 0.7 : kind === 'preview' ? 0.24 : 0.55}
+        optics={optics}
+        droplet={animated && glass.elastic ? droplet : 'none'}
+        swell={elastic}
+        pull={elastic}
+        backdrop={
+          thumb ? '.settings-toggle' : kind === 'preview' ? '.liquid-glass-preview' : undefined
+        }
+      />
+    </Suspense>
+  )
+}
+
+type GlassButtonTone = 'neutral' | 'primary' | 'danger'
+type GlassButtonProps = ComponentPropsWithoutRef<'button'> & { tone?: GlassButtonTone }
+
+/** 按钮仍用原生交互，主题只在底层绘制玻璃。 */
+export const LiquidGlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
+  function LiquidGlassButton(
+    { type = 'button', tone = 'neutral', className, children, ...props },
+    ref
+  ) {
+    return (
+      <button
+        {...props}
+        ref={ref}
+        type={type}
+        data-lg-tone={tone}
+        className={`lg-surface lg-surface--action ${className ?? ''}`.trimEnd()}
+      >
+        <LiquidGlassSurface kind="action" tone={tone} />
+        {children}
+      </button>
+    )
+  }
+)
+
+export function LiquidGlassNavLens({ value }: { value: string | null }) {
+  const glass = useLiquidGlassTheme()
+  const colorMode = useThemeStore((state) => state.theme)
+  if (!glass?.webgl || !glass.animated) return null
+
+  return (
+    <Suspense fallback={null}>
+      <GlassLens key={colorMode} value={value} highlight={glass.highlight} />
+    </Suspense>
   )
 }

@@ -6,6 +6,7 @@ import { useTags } from '@/hooks/useTags'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AlertDialog } from '@/components/common/AlertDialog'
 import { Z_INDEX } from '@/lib/constants/z-index'
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 interface BatchActionBarProps {
   selectedIds: string[]
@@ -151,46 +152,50 @@ export function BatchActionBar({
   }
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 animate-slide-up" style={{ zIndex: Z_INDEX.BATCH_ACTION_BAR }}>
-      <div className="card bg-primary text-primary-content shadow-2xl">
-        <div className="flex items-center gap-4">
+    <div
+      className="lg-batch-bar fixed bottom-6 left-1/2 -translate-x-1/2 animate-slide-up"
+      style={{ zIndex: Z_INDEX.BATCH_ACTION_BAR }}
+    >
+      <div className="lg-batch-panel card bg-primary text-primary-content shadow-2xl">
+        <div className="lg-batch-body flex items-center gap-4">
           <div className="text-sm font-medium">
             {t('batch.selected', { count: selectedIds.length })}
           </div>
 
-          <div className="w-px h-6 bg-primary-content/20"></div>
+          <div className="lg-batch-divider w-px h-6 bg-primary-content/20"></div>
 
-          <div className="flex gap-2">
-            <button
+          <div className="lg-batch-controls flex gap-2">
+            <LiquidGlassButton
               onClick={() => handleAction('pin')}
               className="btn btn-sm bg-primary-content/10 hover:bg-primary-content/20 border-none text-primary-content"
               disabled={batchAction.isPending}
               title={t('batch.pin')}
             >
               {t('batch.pin')}
-            </button>
+            </LiquidGlassButton>
 
-            <button
+            <LiquidGlassButton
               onClick={() => handleAction('archive')}
               className="btn btn-sm bg-primary-content/10 hover:bg-primary-content/20 border-none text-primary-content"
               disabled={batchAction.isPending}
               title={t('batch.archive')}
             >
               {t('batch.archive')}
-            </button>
+            </LiquidGlassButton>
 
             <div className="relative">
-              <button
+              <LiquidGlassButton
                 onClick={() => setShowTagMenu(!showTagMenu)}
                 className="btn btn-sm bg-primary-content/10 hover:bg-primary-content/20 border-none text-primary-content"
                 disabled={batchAction.isPending}
+                aria-expanded={showTagMenu}
               >
                 {t('batch.tags')}
-              </button>
+              </LiquidGlassButton>
 
               {showTagMenu && (
                 <div
-                  className="absolute bottom-full mb-2 left-0 w-64 text-base-content rounded-lg shadow-xl p-3 border"
+                  className="lg-batch-tag-menu absolute bottom-full mb-2 left-0 w-64 text-base-content rounded-lg shadow-xl p-3 border"
                   style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
                 >
                   <div className="text-sm font-medium mb-2">{t('batch.selectTags')}</div>
@@ -211,44 +216,46 @@ export function BatchActionBar({
                     ))}
                   </div>
                   <div className="flex gap-2 border-t pt-2" style={{ borderColor: 'var(--border)' }}>
-                    <button
+                    <LiquidGlassButton
                       onClick={() => handleUpdateTags('add')}
                       className="btn btn-sm flex-1"
                       disabled={selectedTagIds.length === 0 || batchAction.isPending}
+                      tone="primary"
                     >
                       {t('batch.addTags')}
-                    </button>
-                    <button
+                    </LiquidGlassButton>
+                    <LiquidGlassButton
                       onClick={() => handleUpdateTags('remove')}
                       className="btn btn-sm btn-outline flex-1"
                       disabled={selectedTagIds.length === 0 || batchAction.isPending}
                     >
                       {t('batch.removeTags')}
-                    </button>
+                    </LiquidGlassButton>
                   </div>
                 </div>
               )}
             </div>
 
-            <button
+            <LiquidGlassButton
               onClick={() => handleAction('delete')}
               className="btn btn-sm bg-error/10 hover:bg-error/20 border-none text-primary-content"
               disabled={batchAction.isPending}
               title={t('batch.delete')}
+              tone="danger"
             >
               {t('batch.delete')}
-            </button>
+            </LiquidGlassButton>
           </div>
 
-          <div className="w-px h-6 bg-primary-content/20"></div>
+          <div className="lg-batch-divider w-px h-6 bg-primary-content/20"></div>
 
-          <button
+          <LiquidGlassButton
             onClick={onClearSelection}
-            className="btn btn-sm btn-ghost text-primary-content"
+            className="lg-batch-cancel btn btn-sm btn-ghost text-primary-content"
             disabled={batchAction.isPending}
           >
             {t('batch.cancel')}
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
 
@@ -258,6 +265,7 @@ export function BatchActionBar({
           title={getConfirmDialogConfig().title}
           message={getConfirmDialogConfig().message}
           type={getConfirmDialogConfig().type}
+          destructive={pendingAction === 'delete'}
           onConfirm={handleConfirm}
           onCancel={handleCancel}
         />

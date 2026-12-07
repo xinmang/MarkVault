@@ -14,6 +14,7 @@ export default tseslint.config(
       '.wrangler',
       '.deploy',
       '.data',
+      'plugins/builtin/liquid-glass/vendor/**',
       '**/*.config.js',
       '**/*.config.ts',
       'vite.config.ts',

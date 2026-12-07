@@ -6,6 +6,7 @@ dist
 dist-ssr
 build
 .wrangler
+plugins/builtin/liquid-glass/vendor
 
 # Environment
 .env

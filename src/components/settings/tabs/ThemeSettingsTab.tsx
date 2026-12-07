@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../SettingsSection'
+import { LiquidGlassSurface } from '../../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 export type InterfaceTheme =
   | 'default'
@@ -145,41 +146,13 @@ function AsciiThemePreview() {
   )
 }
 
-/**
- * 液态玻璃主题的预览：两块玻璃面板，下面两颗胶囊靠近、融合再分开。
- * 融合用 SVG 的融球滤镜实现（先模糊，再按透明度切出硬边），不需要脚本。
- */
 function LiquidGlassThemePreview() {
   return (
-    <div className="liquid-glass-preview" aria-hidden="true">
-      <svg viewBox="0 0 220 136" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <filter id="liquid-glass-preview-goo" x="-20%" y="-60%" width="140%" height="220%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
-            <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
-          </filter>
-        </defs>
-        <rect className="liquid-glass-preview__pane" x="12" y="10" width="196" height="22" rx="11" />
-        <rect className="liquid-glass-preview__line" x="24" y="18" width="54" height="6" rx="3" />
-        <rect className="liquid-glass-preview__pane" x="12" y="40" width="94" height="48" rx="12" />
-        <rect className="liquid-glass-preview__pane" x="114" y="40" width="94" height="48" rx="12" />
-        <rect className="liquid-glass-preview__line" x="24" y="52" width="46" height="6" rx="3" />
-        <rect className="liquid-glass-preview__line" x="126" y="52" width="58" height="6" rx="3" />
-        <g className="liquid-glass-preview__goo">
-          <g filter="url(#liquid-glass-preview-goo)">
-            <rect x="28" y="100" width="66" height="24" rx="12" />
-            <rect
-              className="liquid-glass-preview__drop"
-              x="136"
-              y="100"
-              width="56"
-              height="24"
-              rx="12"
-            />
-          </g>
-        </g>
-      </svg>
-    </div>
+    <span className="liquid-glass-preview" aria-hidden="true">
+      <span className="liquid-glass-preview__lens">
+        <LiquidGlassSurface kind="preview" />
+      </span>
+    </span>
   )
 }
 

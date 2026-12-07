@@ -40,11 +40,11 @@ var asciiSettings = map[string]any{"type": "object", "additionalProperties": fal
 
 // liquidGlassSettings 的默认值与 plugins/builtin/liquid-glass/settings.ts 保持一致。
 var liquidGlassSettings = map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{
-	"droplet":   map[string]any{"type": "boolean", "default": true, "title": "指针水滴 / Pointer droplet", "description": "指针带一颗玻璃水滴，靠近按钮时被吸附并与按钮融合；相邻的按钮也会连成一片 / A glass droplet follows the pointer, snaps to nearby buttons and fuses with them; neighbouring buttons blend together too."},
+	"droplet":   map[string]any{"type": "boolean", "default": true, "title": "弹性按钮 / Elastic buttons", "description": "玻璃按钮在悬停和按下时轻微鼓起 / Glass buttons swell slightly on hover and press."},
 	"highlight": map[string]any{"type": "boolean", "default": true, "title": "流动高光 / Specular highlights", "description": "玻璃边缘的高光随指针位置移动 / Rim highlights shift with the pointer position."},
 	// 数值约束使用 float64，与 JSON 解码后的清单以及配置校验保持同一类型
 	"frost":  map[string]any{"type": "integer", "minimum": 4.0, "maximum": 40.0, "default": 18.0, "title": "磨砂强度 / Frost", "description": "玻璃背后内容的模糊程度，像素 / How strongly content behind the glass is blurred, in pixels."},
-	"fusion": map[string]any{"type": "integer", "minimum": 40.0, "maximum": 160.0, "default": 100.0, "title": "融合范围 / Fusion range", "description": "水滴与按钮开始拉丝融合的距离，百分比 / How far apart droplets and buttons start to bridge, in percent."},
+	"fusion": map[string]any{"type": "integer", "minimum": 40.0, "maximum": 160.0, "default": 100.0, "title": "折射强度 / Refraction", "description": "玻璃边缘扭曲背景的强度，百分比 / How much the glass rim bends the backdrop, in percent."},
 }}
 
 var builtins = []builtin{
@@ -54,7 +54,7 @@ var builtins = []builtin{
 	{id: "ascii", name: "ASCII 终端 / ASCII terminal", kind: "theme", category: "appearance", icon: "terminal", preference: "experimental_ascii_theme_enabled", exclusive: InterfaceThemeGroup, settings: asciiSettings,
 		description: "边框、按钮、背景和动画都用字符绘制的终端风格界面 / A terminal-style interface whose borders, buttons, background and motion are drawn with characters."},
 	{id: "liquid-glass", name: "液态玻璃 / Liquid Glass", kind: "theme", category: "appearance", icon: "droplets", preference: "experimental_liquid_glass_theme_enabled", exclusive: InterfaceThemeGroup, settings: liquidGlassSettings,
-		description: "半透明的玻璃材质界面，按钮与指针水滴靠近时互相吸附、拉丝融合 / A translucent glass interface whose buttons and pointer droplet attract and fuse like metaballs."},
+		description: "用 WebGL2 绘制折射边缘、磨砂背景与弹性按钮的玻璃界面 / A WebGL2 glass interface with refractive rims, frosted backgrounds, and elastic buttons."},
 	{id: "palettes", name: "配色方案 / Palettes", kind: "theme", category: "appearance", icon: "swatch-book"},
 	{id: "animated-icons", name: "动态图标 / Animated icons", kind: "motion", category: "appearance", icon: "loader"},
 	{id: "motion", name: "交互动效 / Motion", kind: "motion", category: "effects", icon: "activity", preference: "motion_enabled"},

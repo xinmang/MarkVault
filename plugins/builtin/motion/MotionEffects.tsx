@@ -27,7 +27,7 @@ export function MotionEffects({ enabled }: { enabled: boolean }) {
     const handlePointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || root.getAttribute('data-motion-buttons') !== 'on') return
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>(RIPPLE_TARGETS) : null
-      if (!target || target.matches(':disabled, [aria-disabled="true"]')) return
+      if (!target || target.matches(':disabled, [aria-disabled="true"], .lg-surface--action[data-glass-ready]')) return
       const rect = target.getBoundingClientRect()
       const x = event.clientX - rect.left - target.clientLeft
       const y = event.clientY - rect.top - target.clientTop

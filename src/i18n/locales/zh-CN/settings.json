@@ -686,7 +686,7 @@
     },
     "tip": {
       "title": "主题设计说明",
-      "description": "VibeHub 强调清晰边框和快速反馈；UI/UX Pro Max 柔光风格强调层次、柔和表面和克制阴影；ASCII 终端用字符绘制边框、按钮和背景；液态玻璃把界面做成半透明的玻璃，按钮与指针水滴靠近时互相吸附、融合；经典主题保持 MarkVault 当前样式。"
+      "description": "VibeHub 强调清晰边框和快速反馈；UI/UX Pro Max 柔光风格强调层次、柔和表面和克制阴影；ASCII 终端用字符绘制边框、按钮和背景；液态玻璃让界面以玻璃呈现背景折射、磨砂和流动高光；经典主题保持 MarkVault 当前样式。"
     },
     "options": {
       "default": {
@@ -711,7 +711,7 @@
       },
       "liquid-glass": {
         "title": "液态玻璃",
-        "description": "半透明玻璃材质，按钮与水滴靠近时吸附融合。"
+        "description": "折射背景的磨砂玻璃，带流动高光和弹性按钮。"
       }
     }
   },

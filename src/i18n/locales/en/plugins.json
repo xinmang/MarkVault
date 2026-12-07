@@ -7,7 +7,7 @@
     "vibehub": "Crisp borders, a split workspace and quick feedback.",
     "uiux-pro": "Soft surfaces, restrained shadows and clear hierarchy.",
     "ascii": "A terminal-style interface: borders, buttons, background and motion are all drawn with ASCII characters, with a boot sequence.",
-    "liquid-glass": "A translucent glass interface: buttons and the pointer droplet attract each other and fuse when they get close.",
+    "liquid-glass": "WebGL2 glass with refractive edges, frosted backgrounds, and elastic buttons.",
     "palettes": "Choose accent colors for light and dark modes.",
     "motion": "Control transitions, hover effects and click animations.",
     "theme-transition": "Animate light and dark mode changes while keeping the selected palette.",
@@ -396,11 +396,7 @@
   "instanceDisabled": "Disabled by administrator",
   "asciiOptions": "ASCII terminal options",
   "liquidGlass": {
-    "options": "Liquid Glass options",
-    "playground": {
-      "hint": "Drag a droplet: when the two get close they pull towards each other and fuse into one shape, and pulling them apart stretches a thin neck before it snaps. Buttons and the pointer droplet on the page fuse the same way.",
-      "drop": "Droplet {{index}}, drag or use the arrow keys to move"
-    }
+    "options": "Liquid Glass options"
   },
   "canvas": {
     "label": "Infinite canvas. Drag to pan, hold Ctrl and scroll to zoom, arrow keys to move",

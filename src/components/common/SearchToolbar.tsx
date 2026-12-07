@@ -4,14 +4,16 @@
  * 被 BookmarksPage (TopActionBar) 和 PublicSharePage 复用
  */
 
-import { ReactNode } from 'react'
-import { Tag as TagIcon, Search, Bookmark as BookmarkIcon } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
+import { Tag as TagIcon, Search, Bookmark as BookmarkIcon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SORT_OPTIONS, VISIBILITY_FILTERS } from '@/lib/constants/bookmarks'
 import type { ViewMode, VisibilityFilter } from '@/lib/constants/bookmarks'
 import type { SortOption } from '@/components/common/SortSelector'
 import { ViewModeIcon, VisibilityIcon, SortIcon } from '@/components/common/BookmarkIcons'
 import { DropdownMenu, type MenuItem } from '@/components/common/DropdownMenu'
+import { LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
+import { useLiquidGlassTheme } from '../../../plugins/builtin/liquid-glass/context'
 
 interface SearchToolbarProps {
   searchMode: 'bookmark' | 'tag'
@@ -154,9 +156,18 @@ function SearchInput({
   onSearchKeywordChange: (v: string) => void
   placeholder: string
 }) {
+  const { t } = useTranslation('common')
+  const glass = useLiquidGlassTheme()
+  const input = useRef<HTMLInputElement>(null)
+  const clearVisible = Boolean(glass && searchKeyword)
+
   return (
     <div className="flex-1 min-w-0">
-      <div className="relative w-full">
+      <div
+        className="lg-surface lg-surface--search relative w-full"
+        data-lg-search-filled={clearVisible ? '' : undefined}
+      >
+        <LiquidGlassSurface kind="search" droplet={clearVisible ? 'apart' : 'merged'} />
         <button
           onClick={onSearchModeToggle}
           className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center transition-all hover:text-primary hover:scale-110"
@@ -165,12 +176,29 @@ function SearchInput({
         </button>
         <Search className="absolute left-10 sm:left-12 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground pointer-events-none" />
         <input
+          ref={input}
           type="text"
           className="input w-full !pl-16 sm:!pl-[4.5rem] h-11 sm:h-auto text-sm sm:text-base"
           placeholder={placeholder}
           value={searchKeyword}
           onChange={(e) => onSearchKeywordChange(e.target.value)}
         />
+        {glass && (
+          <button
+            type="button"
+            className="lg-search-clear"
+            data-glass-drop=""
+            aria-label={t('action.clearSearch')}
+            aria-hidden={!clearVisible || undefined}
+            tabIndex={clearVisible ? 0 : -1}
+            onClick={() => {
+              onSearchKeywordChange('')
+              input.current?.focus()
+            }}
+          >
+            <X size={17} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -192,6 +220,7 @@ function ToolMenu({
 }) {
   return (
     <DropdownMenu
+      liquidGlass
       trigger={
         <button
           type="button"

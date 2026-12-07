@@ -98,6 +98,7 @@
     "selectSort": "选择排序方式"
   },
   "nav": {
+    "primaryNavigation": "主导航",
     "home": "回到首页",
     "bookmarks": "书签",
     "tabGroups": "标签页",
@@ -158,6 +159,7 @@
     "submit": "提交",
     "reset": "重置",
     "clear": "清空",
+    "clearSearch": "清空搜索",
     "search": "搜索",
     "filter": "筛选",
     "sort": "排序",

@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { ColorThemeSelector } from '@/components/common/ColorThemeSelector'
 import { useBuiltinPluginRunning } from '@/plugins/context'
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 // .btn 默认是块级盒子，图标会偏离中心；显示方式由各按钮自己给出（Agent 在手机宽度下隐藏）
 const ICON_BUTTON =
@@ -33,7 +34,7 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
       <ThemeToggle />
       <ColorThemeSelector />
       {(agentEnabled || publicPage) && (
-        <button
+        <LiquidGlassButton
           type="button"
           onClick={() => navigate(publicPage ? '/agent' : '/agent/chat')}
           className={`${ICON_BUTTON} hidden sm:inline-flex`}
@@ -41,13 +42,14 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
           aria-label={t('nav.agent')}
           style={onAgent ? ACTIVE_STYLE : undefined}
           aria-current={onAgent ? 'page' : undefined}
+          tone={onAgent ? 'primary' : 'neutral'}
         >
           <Bot className="h-4 w-4" />
-        </button>
+        </LiquidGlassButton>
       )}
 
       {statisticsEnabled && (
-        <button
+        <LiquidGlassButton
           type="button"
           onClick={() => navigate('/statistics')}
           className={`${ICON_BUTTON} inline-flex`}
@@ -55,9 +57,10 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
           title={t('nav.statistics')}
           aria-label={t('nav.statistics')}
           aria-current={onStatistics ? 'page' : undefined}
+          tone={onStatistics ? 'primary' : 'neutral'}
         >
           <BarChart3 className="h-4 w-4" />
-        </button>
+        </LiquidGlassButton>
       )}
     </div>
   )
@@ -73,7 +76,7 @@ export function HeaderSettingsButton() {
   const onSettings = location.pathname.startsWith('/settings')
 
   return (
-    <button
+    <LiquidGlassButton
       type="button"
       onClick={() => navigate('/settings/general')}
       className={`${ICON_BUTTON} inline-flex`}
@@ -81,8 +84,9 @@ export function HeaderSettingsButton() {
       title={t('nav.userSettings', { username: user.username })}
       aria-label={t('nav.userSettings', { username: user.username })}
       aria-current={onSettings ? 'page' : undefined}
+      tone={onSettings ? 'primary' : 'neutral'}
     >
       <User className="h-4 w-4" />
-    </button>
+    </LiquidGlassButton>
   )
 }
