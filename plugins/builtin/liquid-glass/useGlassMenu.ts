@@ -4,6 +4,8 @@ import { useLiquidGlassTheme } from './context'
 /** 两块画布共用上游的弹簧。菜单的选择、定位和焦点仍由调用方管理。 */
 export function useGlassMenu(enabled: boolean, present: boolean) {
   const theme = useLiquidGlassTheme()
+  // 外形不等待引擎下载；低动态效果和无 WebGL 的环境也使用相同的玻璃 CSS 回退。
+  const appearance = enabled && Boolean(theme)
   const active = enabled && theme?.webgl && theme.animated
   const [module, setModule] = useState<typeof import('./vendor/glass-popup')>()
   const anchor = useRef<HTMLCanvasElement>(null)
@@ -35,5 +37,5 @@ export function useGlassMenu(enabled: boolean, present: boolean) {
     if (present) return popup?.setPanel(panel.current, hold.current, shadow.current)
   }, [popup, present])
 
-  return { active: Boolean(popup), anchor, panel, hold, shadow }
+  return { appearance, active: Boolean(popup), anchor, panel, hold, shadow }
 }

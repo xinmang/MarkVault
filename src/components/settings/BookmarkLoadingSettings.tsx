@@ -20,7 +20,6 @@ interface NumberSettingProps {
   value: number
   min: number
   max: number
-  presets?: Array<number | { value: number; label: string }>
   onChange: (value: number) => void
 }
 
@@ -31,10 +30,8 @@ export function NumberSetting({
   value,
   min,
   max,
-  presets = [],
   onChange,
 }: NumberSettingProps) {
-  const { t } = useTranslation('settings')
   const [draft, setDraft] = useState(String(value))
   useEffect(() => setDraft(String(value)), [value])
   const valid =
@@ -67,33 +64,6 @@ export function NumberSetting({
           onBlur={() => setDraft(String(value))}
           className="settings-number-input input min-h-11 w-24 text-center"
         />
-        {presets.length > 0 && (
-          <div
-            className="settings-choice-group"
-            role="group"
-            aria-label={t('form.quickValues', { name: label })}
-          >
-            {presets.map((preset) => {
-              const option =
-                typeof preset === 'number' ? { value: preset, label: String(preset) } : preset
-              if (option.value < min || option.value > max) return null
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className="settings-choice"
-                  aria-pressed={valid && Number(draft) === option.value}
-                  onClick={() => {
-                    setDraft(String(option.value))
-                    onChange(option.value)
-                  }}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
-        )}
       </div>
     </SettingsField>
   )
@@ -117,7 +87,6 @@ export function BookmarkLoadingSettings({
           value={bookmarkInitialCount}
           min={1}
           max={200}
-          presets={[20, 30, 50, 100]}
           onChange={onBookmarkInitialCountChange}
         />
         <NumberSetting
@@ -126,7 +95,6 @@ export function BookmarkLoadingSettings({
           value={bookmarkPageSize}
           min={1}
           max={200}
-          presets={[10, 20, 30, 50]}
           onChange={onBookmarkPageSizeChange}
         />
         <NumberSetting
@@ -136,7 +104,6 @@ export function BookmarkLoadingSettings({
           value={bookmarkExpiryMinutes}
           min={0}
           max={1440}
-          presets={[0, 5, 15, 30, 60]}
           onChange={onBookmarkExpiryMinutesChange}
         />
       </div>

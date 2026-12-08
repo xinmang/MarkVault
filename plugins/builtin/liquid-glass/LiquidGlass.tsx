@@ -2,7 +2,7 @@ import {
   forwardRef,
   lazy,
   Suspense,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -39,7 +39,8 @@ export function LiquidGlass({
     [enabled, reduceTransparency, config, animated]
   )
 
-  useEffect(() => {
+  // 首帧的 CSS 磨砂和稍后接管的 WebGL 共用同一组参数，不先按默认外观绘制。
+  useLayoutEffect(() => {
     if (!enabled) return
     const root = document.documentElement
     root.style.setProperty('--lg-frost', config.frost + 'px')

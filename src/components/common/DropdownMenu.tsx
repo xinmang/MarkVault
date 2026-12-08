@@ -28,6 +28,8 @@ interface DropdownMenuProps {
   items: MenuItem[]
   align?: 'left' | 'right'
   liquidGlass?: boolean
+  /** 浮动窗口中的菜单可提高层级，默认仍使用全局下拉层级。 */
+  zIndex?: number
 }
 
 const glassCanvasStyle = {
@@ -44,6 +46,7 @@ export function DropdownMenu({
   items,
   align = 'right',
   liquidGlass = false,
+  zIndex = Z_INDEX.DROPDOWN,
 }: DropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
@@ -147,7 +150,7 @@ export function DropdownMenu({
     <>
       <div
         ref={triggerRef}
-        className={glass.active ? 'lg-menu-anchor' : undefined}
+        className={glass.appearance ? 'lg-menu-anchor' : undefined}
         onClick={() => {
           if (isOpen) close()
           else {
@@ -178,7 +181,7 @@ export function DropdownMenu({
               )
             }
             style={{
-              zIndex: Z_INDEX.DROPDOWN,
+              zIndex,
               backgroundColor: 'var(--card)',
               borderColor: 'var(--border)',
             }}

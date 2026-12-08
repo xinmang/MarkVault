@@ -605,7 +605,6 @@ export function ExperimentalSettingsTab({
                     value={hoverCardAdvancedClicks}
                     min={1}
                     max={hoverCardCollectorClicks - 1}
-                    presets={[3, 5, 10]}
                     onChange={onHoverCardAdvancedClicksChange}
                   />
                   <NumberSetting
@@ -614,7 +613,6 @@ export function ExperimentalSettingsTab({
                     value={hoverCardCollectorClicks}
                     min={hoverCardAdvancedClicks + 1}
                     max={hoverCardSecretClicks - 1}
-                    presets={[10, 20, 30]}
                     onChange={onHoverCardCollectorClicksChange}
                   />
                   <NumberSetting
@@ -623,7 +621,6 @@ export function ExperimentalSettingsTab({
                     value={hoverCardSecretClicks}
                     min={hoverCardCollectorClicks + 1}
                     max={100000}
-                    presets={[50, 100, 200]}
                     onChange={onHoverCardSecretClicksChange}
                   />
                 </div>

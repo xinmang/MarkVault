@@ -1,7 +1,5 @@
 {
   "form": {
-    "quickValues": "{{name}}常用值",
-    "unlimited": "不限",
     "retry": "重试"
   },
   "organization": {

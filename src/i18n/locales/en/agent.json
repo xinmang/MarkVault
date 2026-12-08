@@ -167,6 +167,24 @@
     "inputHint": "Press Enter to send or Shift + Enter for a new line. Write actions ask for separate confirmation.",
     "resolvePendingHint": "Resolve the confirmation card above before continuing so stale actions cannot run."
   },
+  "floating": {
+    "title": "Assistant",
+    "open": "Open Agent chat",
+    "close": "Minimize chat",
+    "pin": "Pin chat panel",
+    "unpin": "Unpin chat panel",
+    "newChat": "Start a new chat",
+    "expand": "Continue in full page",
+    "selectAgent": "Choose an assistant",
+    "welcome": "Where shall we start?",
+    "description": "Find a saved page, organize your ideas, or tell me what’s on your mind.",
+    "placeholder": "Message your assistant…",
+    "inputHint": "Enter to send · Shift + Enter for a new line",
+    "setup": "Connect a model to start chatting",
+    "unavailable": "This assistant is unavailable. Choose another one.",
+    "retry": "Reload",
+    "you": "You"
+  },
   "questions": {
     "title": "Try asking your Agent",
     "description": "These questions map to query tools, while write requests produce a confirmation card first.",

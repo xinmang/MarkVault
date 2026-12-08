@@ -22,7 +22,6 @@ export function SnapshotSettingsTab({
           value={retentionCount}
           min={-1}
           max={100}
-          presets={[3, 5, 10, 20, { value: -1, label: t('form.unlimited') }]}
           onChange={onRetentionCountChange}
         />
       </div>

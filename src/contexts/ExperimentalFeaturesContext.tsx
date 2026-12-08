@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import type {
   ExperimentalHoverCardEffect,
   ExperimentalHoverCardTheme,
@@ -220,19 +220,20 @@ export function ExperimentalFeaturesProvider({
     [preferences, motion, oceanBackground, iconsPlugin, vibePlugin, uiPlugin, asciiPlugin, glassPlugin, heatPlugin, privacyPlugin, hoverPlugin]
   )
 
-  useEffect(() => {
+  // 主题和动效属性必须在浏览器绘制之前写入；否则首帧会先显示普通按钮，随后才变成玻璃外形。
+  useLayoutEffect(() => {
     if (!applyThemeToDocument) return
     const root = document.documentElement
     applyMotionToRoot(root, motion, motion.reducedMotion)
   }, [applyThemeToDocument, motion])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!applyThemeToDocument) return
     const root = document.documentElement
     return () => clearMotionFromRoot(root)
   }, [applyThemeToDocument])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!applyThemeToDocument) return
 
     const root = document.documentElement

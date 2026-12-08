@@ -167,6 +167,24 @@
     "inputHint": "按 Enter 发送，Shift + Enter 换行；写操作会单独请求确认。",
     "resolvePendingHint": "为避免执行过时操作，请先处理上方的确认卡片。"
   },
+  "floating": {
+    "title": "对话助手",
+    "open": "打开 Agent 对话",
+    "close": "收起对话",
+    "pin": "固定对话面板",
+    "unpin": "取消固定对话面板",
+    "newChat": "开始新对话",
+    "expand": "在完整页面继续",
+    "selectAgent": "选择对话助手",
+    "welcome": "想从哪里开始？",
+    "description": "查找收藏、整理灵感，或把一个想法交给我。",
+    "placeholder": "发送消息给助手…",
+    "inputHint": "Enter 发送 · Shift + Enter 换行",
+    "setup": "连接模型后，即可开始对话",
+    "unavailable": "当前助手不可用，请选择其他助手",
+    "retry": "重新加载",
+    "you": "你"
+  },
   "questions": {
     "title": "可以这样问你的 Agent",
     "description": "这些问题会被映射为查询工具；涉及写入时会先生成确认卡片。",

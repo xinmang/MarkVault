@@ -1002,6 +1002,35 @@
   border-radius: 999px;
 }
 
+/* 菜单画布按需加载，按钮的轮廓和备用玻璃材质从首帧就与最终外形一致。 */
+:root[data-experimental-ui='liquid-glass'] .lg-menu-anchor > button {
+  border-radius: inherit;
+  background: var(--lg-glass-color);
+  border-color: var(--lg-rim-soft);
+  box-shadow:
+    inset 0 1px 1px var(--lg-rim),
+    inset 0 -1px 3px var(--lg-rim-soft),
+    0 5px 13px -8px var(--lg-edge);
+  /* 接管材质时不运行通用 transition: all，避免出现一次额外的变形。 */
+  transition-property: color, transform, opacity;
+}
+
+/* 首次绘制后轻柔接入折射与高光，保留已有按钮尺寸，低动态效果下直接显示。 */
+:root[data-experimental-ui='liquid-glass'] :is(.lg-surface, .lg-menu-anchor)[data-glass-ready] > canvas {
+  animation: lg-initial-surface 160ms ease-out both;
+}
+
+@keyframes lg-initial-surface {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-experimental-ui='liquid-glass'] :is(.lg-surface, .lg-menu-anchor)[data-glass-ready] > canvas {
+    animation: none;
+  }
+}
+
 :root[data-experimental-ui='liquid-glass'] .lg-menu-anchor[data-glass-ready] > button {
   color: var(--foreground);
   background: transparent !important;

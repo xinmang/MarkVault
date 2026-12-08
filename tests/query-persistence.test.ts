@@ -16,7 +16,7 @@ afterEach(() => {
 
 it('注册入口与密钥管理状态不持久化，刷新后重新向服务端确认', () => {
   const cache = new QueryClient()
-  for (const key of ['auth-options', 'registration-settings', 'passkeys']) {
+  for (const key of ['auth-options', 'registration-settings', 'passkeys', 'agent-chat-settings']) {
     cache.setQueryData([key], { enabled: true })
     expect(shouldPersistQuery(cache.getQueryCache().find({ queryKey: [key] })!)).toBe(false)
   }

@@ -120,7 +120,7 @@ describe('内置功能启停与入口一致', () => {
     )
     expect(featureSettingsPath('example.notes')).toBe('/settings/general')
   })
-  it('停用助手同时隐藏桌面和手机入口，图表入口独立保留', () => {
+  it('助手入口移到浮窗后桌面和手机导航不再重复显示，图表入口独立保留', () => {
     const disabled = [plugin('agent', { enabled: false, status: 'disabled' }), plugin('statistics')]
     const header = render(<HeaderActions />, disabled)
     expect(header).not.toContain('aria-label="nav.agent"')
@@ -129,9 +129,10 @@ describe('内置功能启停与入口一致', () => {
     expect(mobile).not.toContain('nav.agent')
     expect(mobile).toContain('repeat(2, minmax(0, 1fr))')
     const enabled = [plugin('agent'), plugin('statistics', { enabled: false, status: 'disabled' })]
-    expect(render(<HeaderActions />, enabled)).toContain('aria-label="nav.agent"')
+    expect(render(<HeaderActions />, enabled)).not.toContain('aria-label="nav.agent"')
     expect(render(<HeaderActions />, enabled)).not.toContain('aria-label="nav.statistics"')
-    expect(render(<MobileBottomNav />, enabled)).toContain('nav.agent')
+    expect(render(<MobileBottomNav />, enabled)).not.toContain('nav.agent')
+    expect(render(<HeaderActions publicPage />, [])).toContain('aria-label="nav.agent"')
   })
   it.each(['agent', 'statistics', 'browser-extension'])(
     '%s 未就绪或停用时不渲染功能页面，启用后恢复',

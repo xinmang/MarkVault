@@ -5,9 +5,8 @@
 
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Bot, Layers } from 'lucide-react'
+import { BookOpen, Layers } from 'lucide-react'
 import { Z_INDEX } from '@/lib/constants/z-index'
-import { useBuiltinPluginRunning } from '@/plugins/context'
 import { LiquidGlassNavLens, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 import { useLiquidGlassTheme } from '../../../plugins/builtin/liquid-glass/context'
 
@@ -24,7 +23,6 @@ export function MobileBottomNav() {
   const navigate = useNavigate()
   const location = useLocation()
   const liquidGlass = useLiquidGlassTheme()
-  const agentEnabled = useBuiltinPluginRunning('agent')
 
   const navItems: NavItem[] = [
     {
@@ -39,15 +37,9 @@ export function MobileBottomNav() {
       icon: Layers,
       path: '/tab',
     },
-    {
-      id: 'agent',
-      labelKey: 'nav.agent',
-      icon: Bot,
-      path: '/agent/chat',
-    },
   ]
 
-  const visibleItems = navItems.filter((item) => item.id !== 'agent' || agentEnabled)
+  const visibleItems = navItems
   const isActive = (path: string) => {
     if (path === '/') {
       return location.pathname === '/'

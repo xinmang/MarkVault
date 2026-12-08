@@ -49,7 +49,6 @@ export function AutomationSettingsTab({
               value={searchSeconds}
               min={5}
               max={120}
-              presets={[5, 15, 30, 60]}
               onChange={onSearchSecondsChange}
             />
           </div>
@@ -71,7 +70,6 @@ export function AutomationSettingsTab({
               value={tagSeconds}
               min={10}
               max={300}
-              presets={[10, 30, 60, 120]}
               onChange={onTagSecondsChange}
             />
           </div>

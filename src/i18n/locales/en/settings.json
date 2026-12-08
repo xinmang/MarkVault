@@ -1,7 +1,5 @@
 {
   "form": {
-    "quickValues": "Common values for {{name}}",
-    "unlimited": "Unlimited",
     "retry": "Retry"
   },
   "organization": {

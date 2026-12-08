@@ -7,7 +7,7 @@ import { ColorThemeSelector } from '@/components/common/ColorThemeSelector'
 import { useBuiltinPluginRunning } from '@/plugins/context'
 import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
-// .btn 默认是块级盒子，图标会偏离中心；显示方式由各按钮自己给出（Agent 在手机宽度下隐藏）
+// .btn 默认是块级盒子，图标会偏离中心；显示方式由各按钮自己给出。
 const ICON_BUTTON =
   'btn btn-sm btn-ghost h-11 w-11 min-h-11 min-w-11 items-center justify-center p-2'
 // 主题色工具类在本项目的 Tailwind 配置下不会生成，当前页的高亮直接使用主题变量
@@ -17,8 +17,8 @@ const ACTIVE_STYLE = {
 }
 
 /**
- * 登录后页头右侧的图标入口：主题、配色、Agent 与数据统计。
- * 手机宽度下底部导航已有 Agent，页头隐藏它为统计入口腾出位置。
+ * 登录后页头只保留主题、配色与数据统计；聊天改为右下角浮窗。
+ * 公开页面保留 Agent 介绍页入口。
  */
 export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) {
   const { t } = useTranslation('common')
@@ -26,17 +26,16 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
   const location = useLocation()
   const onStatistics = location.pathname === '/statistics'
   const onAgent = location.pathname.startsWith('/agent')
-  const agentEnabled = useBuiltinPluginRunning('agent')
   const statisticsEnabled = useBuiltinPluginRunning('statistics')
 
   return (
     <div className="header-action-icons flex items-center gap-1.5 sm:gap-2 md:gap-4">
       <ThemeToggle />
       <ColorThemeSelector />
-      {(agentEnabled || publicPage) && (
+      {publicPage && (
         <LiquidGlassButton
           type="button"
-          onClick={() => navigate(publicPage ? '/agent' : '/agent/chat')}
+          onClick={() => navigate('/agent')}
           className={`${ICON_BUTTON} hidden sm:inline-flex`}
           title={t('nav.agent')}
           aria-label={t('nav.agent')}
