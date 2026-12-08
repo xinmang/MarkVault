@@ -185,6 +185,7 @@ export function BookmarksPage() {
       >
         <CheckCircle className="w-4 h-4 lg:hidden" aria-hidden="true" />
         <CheckSquare className="w-5 h-5 hidden lg:block" aria-hidden="true" />
+        <span className="workspace-action-label">{batchMode ? t('toolbar.exitBatchMode') : t('toolbar.batchMode')}</span>
       </LiquidGlassButton>
       <Link
         to="/bookmarks/trash"
@@ -195,6 +196,7 @@ export function BookmarksPage() {
       >
         <LiquidGlassSurface kind="action" tone="neutral" />
         <Trash2 className="w-4 h-4 lg:w-5 lg:h-5" aria-hidden="true" />
+        <span className="workspace-action-label">{t('toolbar.trash')}</span>
       </Link>
       <ShellSwitcher
         page="home"
@@ -229,6 +231,7 @@ export function BookmarksPage() {
         ) : (
           <Plus className="w-4 h-4 lg:w-5 lg:h-5" strokeWidth={2.5} aria-hidden="true" />
         )}
+        {!mergeButton && <span className="workspace-action-label">{t('toolbar.addBookmark')}</span>}
       </button>
     </>
   )

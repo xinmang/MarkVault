@@ -16,6 +16,9 @@ export function ShellHeader({
   center,
   right,
   trailing,
+  dock,
+  id,
+  resizeHandle,
 }: {
   /** 留空时使用站点品牌名称，保证全站名称统一 */
   title?: string
@@ -28,6 +31,11 @@ export function ShellHeader({
   right?: React.ReactNode
   /** 渲染在页头最外端的内容（例如设置入口） */
   trailing?: React.ReactNode
+  /** 侧边模式接收当前页面的工具栏，顶部模式保留空插槽。 */
+  dock?: React.ReactNode
+  id?: string
+  /** 只在侧边排列时展示的宽度分界线。 */
+  resizeHandle?: React.ReactNode
 }) {
   const { siteName, siteDescription, siteLogo } = useSiteBranding()
   const displayTitle = title?.trim() || siteName
@@ -35,10 +43,10 @@ export function ShellHeader({
   const displaySubtitle = siteDescription.trim() || subtitle
 
   return (
-    <header className="shell-header lg-surface h-16 sm:h-20 sticky top-0 z-50 backdrop-filter backdrop-blur-xl bg-card/80 border-b border-border/50 shadow-float flex items-center">
+    <header id={id} className="shell-header lg-surface h-16 sm:h-20 sticky top-0 z-50 backdrop-filter backdrop-blur-xl bg-card/80 border-b border-border/50 shadow-float flex items-center">
       <LiquidGlassSurface />
-      <div className="mx-auto flex w-full min-w-0 max-w-full items-center justify-between gap-2 px-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="shell-header-inner mx-auto flex w-full min-w-0 max-w-full items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="shell-header-brand flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onLogoClick ?? onHome}
@@ -94,12 +102,14 @@ export function ShellHeader({
         </div>
 
         {center}
-        <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
+        <div className="shell-header-actions flex flex-shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
           {right}
           {trailing}
         </div>
       </div>
+      {dock}
       <PageSpeedBadge />
+      {resizeHandle}
     </header>
   )
 }

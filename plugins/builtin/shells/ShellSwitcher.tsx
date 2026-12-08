@@ -30,12 +30,14 @@ export function ShellSwitcher({
       trigger={
         <button
           type="button"
-          className={className}
+          className={`workspace-shell-switcher ${page === 'tabs' ? 'tab-toolbar-action lg-feedback' : ''} ${className}`}
+          data-lg-tone={page === 'tabs' ? 'neutral' : undefined}
           title={label}
           aria-label={label}
           aria-haspopup="menu"
         >
           <LayoutTemplate className="w-4 h-4 lg:w-5 lg:h-5" aria-hidden="true" />
+          <span className="workspace-action-label">{t(`shells.${page}.${active}.name`)}</span>
         </button>
       }
       items={['default', ...available].map((name) => {

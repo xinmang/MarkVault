@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FolderTree, ListTodo } from 'lucide-react'
 import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
@@ -15,7 +16,7 @@ import { TodoSidebar } from '@/components/tab-groups/TodoSidebar'
 import { useBatchActions } from '@/hooks/useBatchActions'
 import { usePreferences } from '@/hooks/usePreferences'
 import { useToastStore } from '@/stores/toastStore'
-import { useIsDesktop, useIsMobile } from '@/hooks/useMediaQuery'
+import { useIsDesktop, useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTabGroupActions } from '@/hooks/useTabGroupActions'
 import { useTabGroupsData } from './hooks/useTabGroupsData'
 import { useTabGroupItemDnD } from './hooks/useTabGroupItemDnD'
@@ -34,6 +35,9 @@ import {
 import { usePageShell } from '@/plugins/shells'
 import { TAB_SHELL_VIEWS } from '../../../plugins/builtin/shells/registry'
 import { ShellSwitcher } from '../../../plugins/builtin/shells/ShellSwitcher'
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
+import { useWorkspaceLayout } from '@/contexts/WorkspaceLayoutContext'
 
 export function TabGroupsPage() {
   const { t } = useTranslation('tabGroups')
@@ -42,6 +46,10 @@ export function TabGroupsPage() {
   const { error: showError } = useToastStore()
   const isMobile = useIsMobile()
   const isDesktop = useIsDesktop()
+  const { sidebar } = useWorkspaceLayout()
+  const wideWorkspace = useMediaQuery('(min-width: 1600px)')
+  const showPanels = isDesktop && (!sidebar || wideWorkspace)
+  const [todoOpen, setTodoOpen] = useState(false)
 
   const actions = useTabGroupActions({
     setTabGroups: state.setTabGroups,
@@ -210,7 +218,7 @@ export function TabGroupsPage() {
     onSetEditingTitle: actions.setEditingTitle,
     extractDomain: groupMgmt.extractDomain,
   }
-  const toolbar = state.tabGroups.length > 0 && (
+  const toolbar = (
     <>
       <SearchBar
         searchQuery={state.searchQuery}
@@ -297,7 +305,7 @@ export function TabGroupsPage() {
 
   if (Shell)
     return (
-      <div className="w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
+      <div className="workspace-page w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
         {isMobile && (
           <MobileHeader
             title={t('title')}
@@ -328,7 +336,7 @@ export function TabGroupsPage() {
     )
 
   return (
-    <div className="w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
+    <div className="workspace-page w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
       <div
         className={`flex ${isMobile ? 'flex-col' : ''} w-full h-full overflow-hidden touch-none`}
       >
@@ -340,7 +348,7 @@ export function TabGroupsPage() {
             showMore={false}
           />
         )}
-        {isDesktop ? (
+        {showPanels ? (
           <ResizablePanel
             side="left"
             defaultWidth={240}
@@ -354,18 +362,30 @@ export function TabGroupsPage() {
           treeDrawer
         )}
 
-        <div className={`flex-1 overflow-y-auto bg-muted/30 ${isMobile ? 'min-h-0' : ''}`}>
+        <div className={`flex-1 min-w-0 overflow-y-auto bg-muted/30 ${isMobile ? 'min-h-0' : ''}`}>
           <div className={`w-full px-4 ${isMobile ? 'py-4 pb-20' : 'py-6'}`}>
             <div className="mb-6">
               {toolbar && (
-                <div className="flex items-center gap-4 w-full">
+                <WorkspaceToolbar className="tab-page-toolbar flex items-center gap-4 w-full">
                   {!isMobile && (
                     <h1 className="text-xl font-semibold text-foreground whitespace-nowrap flex-shrink-0">
                       {t('title')}
                     </h1>
                   )}
-                  <div className="flex items-center gap-2 flex-1">{toolbar}</div>
-                </div>
+                  <div className="tab-page-tools flex items-center gap-2 flex-1 min-w-0">{toolbar}</div>
+                  {!showPanels && !isMobile && (
+                    <div className="workspace-panel-actions flex items-center gap-2">
+                      <LiquidGlassButton className="tab-toolbar-action btn btn-sm btn-ghost p-2" onClick={() => state.setIsDrawerOpen(true)} title={tc('workspace.groups')} aria-label={tc('workspace.groups')} aria-expanded={state.isDrawerOpen}>
+                        <FolderTree size={18} aria-hidden="true" />
+                        <span className="workspace-action-label">{tc('workspace.groups')}</span>
+                      </LiquidGlassButton>
+                      <LiquidGlassButton className="tab-toolbar-action btn btn-sm btn-ghost p-2" onClick={() => setTodoOpen(true)} title={t('todo.title')} aria-label={t('todo.title')} aria-expanded={todoOpen}>
+                        <ListTodo size={18} aria-hidden="true" />
+                        <span className="workspace-action-label">{t('todo.title')}</span>
+                      </LiquidGlassButton>
+                    </div>
+                  )}
+                </WorkspaceToolbar>
               )}
               {batchBar}
             </div>
@@ -376,7 +396,7 @@ export function TabGroupsPage() {
           </div>
         </div>
 
-        {isDesktop && (
+        {showPanels && (
           <ResizablePanel
             side="right"
             defaultWidth={320}
@@ -387,6 +407,9 @@ export function TabGroupsPage() {
             <TodoSidebar tabGroups={state.tabGroups} />
           </ResizablePanel>
         )}
+        <Drawer isOpen={todoOpen} onClose={() => setTodoOpen(false)} side="right" title={t('todo.title')}>
+          <TodoSidebar tabGroups={state.tabGroups} />
+        </Drawer>
         {isMobile && <BottomNav />}
       </div>
     </div>

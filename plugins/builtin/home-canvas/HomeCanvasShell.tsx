@@ -1,3 +1,4 @@
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pin } from 'lucide-react'
@@ -105,7 +106,7 @@ export function HomeCanvasShell(shell: HomeShellProps) {
 
   return (
     <HomeShellRoot name="canvas" shell={shell}>
-      <div className="pcanvas-home__bar">
+      <WorkspaceToolbar className="pcanvas-home__bar">
         {shell.headerSlot}
         <ShellToolbar shell={shell} />
         <div className="pcanvas-home__status">
@@ -113,7 +114,7 @@ export function HomeCanvasShell(shell: HomeShellProps) {
           <ShellClearTagsButton shell={shell} />
           <ShellLoadMore shell={shell} />
         </div>
-      </div>
+      </WorkspaceToolbar>
       {shell.selectionPromptSlot}
       {shell.isError || shell.bookmarks.length === 0 ? (
         <div className="pshell-scroll">

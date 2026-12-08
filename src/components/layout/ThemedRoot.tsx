@@ -10,9 +10,11 @@ import { useEffectiveColorTheme } from '@/hooks/useEffectiveColorTheme'
 export function ThemedRoot({
   children,
   className = '',
+  style,
 }: {
   children: React.ReactNode
   className?: string
+  style?: React.CSSProperties
 }) {
   const { theme, oceanBackground } = useThemeStore()
   const colorTheme = useEffectiveColorTheme()
@@ -26,7 +28,7 @@ export function ThemedRoot({
   return (
     <div
       className={`themed-root min-h-screen ${hasOcean ? 'themed-root--ocean' : ''} ${className}`.trim()}
-      style={{ backgroundColor: 'var(--background)' }}
+      style={{ backgroundColor: 'var(--background)', ...style }}
       data-theme={theme}
       data-color-theme={colorTheme}
     >

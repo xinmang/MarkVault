@@ -97,6 +97,17 @@
     "options": "排序选项",
     "selectSort": "选择排序方式"
   },
+  "workspace": {
+    "position": "导航与工具栏位置",
+    "positionHint": "导航与工具栏位置：{{position}}",
+    "top": "顶部排列",
+    "left": "左侧排列",
+    "right": "右侧排列",
+    "groups": "分组目录",
+    "resize": "调整导航与工具栏宽度",
+    "resizeHint": "拖动调整宽度，双击恢复默认；方向键微调，Esc 取消拖动",
+    "widthValue": "{{width}} 像素"
+  },
   "nav": {
     "primaryNavigation": "主导航",
     "home": "回到首页",

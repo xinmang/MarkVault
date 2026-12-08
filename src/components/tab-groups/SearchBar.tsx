@@ -16,6 +16,7 @@ import type { SortOption } from './sortUtils'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import type { TabLayout } from '@/plugins/layouts'
 import { DropdownMenu } from '@/components/common/DropdownMenu'
+import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
 const LAYOUT_ICONS = { default: Rows3, board: Columns3, compact: ListCollapse }
 /** 排序菜单的选项与图标，键的顺序即菜单顺序 */
@@ -23,7 +24,7 @@ const SORT_ICONS = { created: Calendar, title: ArrowDownAZ, count: ArrowDownWide
 const SORT_OPTIONS = Object.keys(SORT_ICONS) as SortOption[]
 
 const MENU_BUTTON_CLASS =
-  'w-10 h-10 flex-shrink-0 flex items-center justify-center border border-border rounded hover:bg-muted transition-colors text-muted-foreground'
+  'tab-toolbar-action w-10 h-10 flex-shrink-0 flex items-center justify-center border border-border rounded hover:bg-muted transition-colors text-muted-foreground'
 
 interface SearchBarProps {
   searchQuery: string
@@ -57,7 +58,7 @@ export function SearchBar({
   const currentLayoutLabel = t('layout.switch', { name: t('layout.' + layout) })
 
   return (
-    <div className="flex items-center gap-2 flex-1">
+    <div className="tab-search-toolbar flex items-center gap-2 flex-1">
       {/* Search Input */}
       <div className="flex-1 relative min-w-0">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -76,12 +77,14 @@ export function SearchBar({
         trigger={
           <button
             type="button"
-            className={`${MENU_BUTTON_CLASS} bg-card`}
+            className={`${MENU_BUTTON_CLASS} lg-feedback bg-card`}
+            data-lg-tone="neutral"
             title={currentSortLabel}
             aria-label={currentSortLabel}
             aria-haspopup="menu"
           >
             <ArrowUpDown className="w-5 h-5" aria-hidden="true" />
+            <span className="workspace-action-label">{currentSortLabel}</span>
           </button>
         }
         items={SORT_OPTIONS.map((option) => {
@@ -104,12 +107,14 @@ export function SearchBar({
           trigger={
             <button
               type="button"
-              className={MENU_BUTTON_CLASS}
+              className={`${MENU_BUTTON_CLASS} lg-feedback`}
+              data-lg-tone="neutral"
               title={currentLayoutLabel}
               aria-label={currentLayoutLabel}
               aria-haspopup="menu"
             >
               <LayoutIcon className="w-5 h-5" aria-hidden="true" />
+              <span className="workspace-action-label">{t('layout.' + layout)}</span>
             </button>
           }
           items={layouts.map((name) => {
@@ -126,27 +131,35 @@ export function SearchBar({
         />
       )}
 
-      {/* Batch Mode Toggle - Icon Only */}
-      <button
+      {/* 批量操作和菜单按钮共用玻璃材质，开启时使用主题强调色。 */}
+      <LiquidGlassButton
         onClick={onBatchModeToggle}
-        className={`w-10 h-10 flex-shrink-0 flex items-center justify-center rounded transition-colors ${
+        className={`tab-toolbar-action w-10 h-10 flex-shrink-0 flex items-center justify-center rounded transition-colors ${
           batchMode
             ? 'bg-primary text-primary-foreground'
             : 'border border-border hover:bg-muted text-muted-foreground'
         }`}
         title={batchMode ? t('batch.exit') : t('batch.enter')}
+        aria-label={batchMode ? t('batch.exit') : t('batch.enter')}
+        aria-pressed={batchMode}
+        tone={batchMode ? 'primary' : 'neutral'}
       >
         <CheckCircle className="w-5 h-5" />
-      </button>
+        <span className="workspace-action-label">{batchMode ? t('batch.exit') : t('batch.enter')}</span>
+      </LiquidGlassButton>
 
       {/* Trash Link - 移动端隐藏（在底部导航） */}
       {!isMobile && (
         <Link
           to="/tab/trash"
-          className="w-10 h-10 flex-shrink-0 flex items-center justify-center border border-border rounded hover:bg-muted transition-colors text-muted-foreground"
+          className={`${MENU_BUTTON_CLASS} lg-surface lg-surface--action`}
           title={t('trash.title')}
+          aria-label={t('trash.title')}
+          data-lg-tone="neutral"
         >
+          <LiquidGlassSurface kind="action" tone="neutral" />
           <Archive className="w-5 h-5" />
+          <span className="workspace-action-label">{t('trash.title')}</span>
         </Link>
       )}
     </div>

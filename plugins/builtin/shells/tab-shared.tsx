@@ -5,6 +5,8 @@ import { useDroppable } from '@dnd-kit/core'
 import { FolderTree, ListTodo } from 'lucide-react'
 import type { TabGroup } from '@/lib/types'
 import { Drawer } from '@/components/common/Drawer'
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
+import { LiquidGlassButton } from '../liquid-glass/LiquidGlass'
 import { TabItemList } from '@/components/tab-groups/TabItemList'
 import type { TabGroupTree } from '@/components/tab-groups/TabGroupTree'
 import {
@@ -63,32 +65,35 @@ export function TabShellHeader({
   const [todoOpen, setTodoOpen] = useState(false)
   return (
     <div className="pshell-tabs__header">
-      <div className="pshell-tabs__bar">
+      <WorkspaceToolbar className="pshell-tabs__bar">
         {!shell.isMobile && <h1 className="pshell-tabs__title">{t('title')}</h1>}
         {shell.toolbar}
         {/* 手机宽度下分组树由页面顶部的菜单按钮打开 */}
         {showTreeButton && !shell.isMobile && (
-          <button
+          <LiquidGlassButton
             type="button"
-            className="pshell-tabs__button"
+            className="pshell-tabs__button tab-toolbar-action"
             onClick={shell.onOpenTree}
             title={tp('shells.manageGroups')}
             aria-label={tp('shells.manageGroups')}
           >
             <FolderTree size={18} aria-hidden="true" />
-          </button>
+            <span className="workspace-action-label">{tp('shells.manageGroups')}</span>
+          </LiquidGlassButton>
         )}
-        <button
+        <LiquidGlassButton
           type="button"
-          className="pshell-tabs__button"
+          className="pshell-tabs__button tab-toolbar-action"
           onClick={() => setTodoOpen(true)}
           title={t('todo.title')}
           aria-label={t('todo.title')}
+          aria-expanded={todoOpen}
         >
           <ListTodo size={18} aria-hidden="true" />
+          <span className="workspace-action-label">{t('todo.title')}</span>
           {shell.todoCount > 0 && <span className="pshell-tabs__badge">{shell.todoCount}</span>}
-        </button>
-      </div>
+        </LiquidGlassButton>
+      </WorkspaceToolbar>
       {shell.batchBar}
       <Drawer isOpen={todoOpen} onClose={() => setTodoOpen(false)} side="right">
         {shell.todo}

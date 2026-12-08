@@ -744,6 +744,7 @@
 }
 
 :root[data-experimental-ui='liquid-glass'] .lg-surface--action[data-lg-tone='neutral'],
+:root[data-experimental-ui='liquid-glass'] .lg-feedback[data-lg-tone='neutral'],
 :root[data-experimental-ui='liquid-glass'] .lg-feedback:not([data-lg-tone]) {
   --glass-tint: var(--lg-glass-color);
   color: var(--foreground);
@@ -818,6 +819,28 @@
 
 :root[data-experimental-ui='liquid-glass'] .lg-surface--action:focus-visible {
   outline-color: var(--lg-selection-edge);
+}
+
+/* 标签页组的菜单、普通操作和链接采用一致的外形；菜单仍由自身的变形画布绘制。 */
+:root[data-experimental-ui='liquid-glass'] .tab-toolbar-action {
+  border-radius: 999px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+:root[data-experimental-ui='liquid-glass'] .tab-toolbar-action > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+:root[data-experimental-ui='liquid-glass'] .tab-toolbar-action:focus-visible {
+  outline: 2px solid var(--lg-selection-edge);
+  outline-offset: 2px;
+}
+
+:root[data-experimental-ui='liquid-glass'] .tab-toolbar-action .pshell-tabs__badge {
+  z-index: 1;
 }
 
 :root[data-experimental-ui='liquid-glass'] .batch-selection-prompt .lg-surface--action {

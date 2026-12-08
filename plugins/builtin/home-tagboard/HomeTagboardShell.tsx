@@ -1,3 +1,4 @@
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pin } from 'lucide-react'
@@ -40,7 +41,7 @@ export function HomeTagboardShell(shell: HomeShellProps) {
 
   return (
     <HomeShellRoot name="tagboard" shell={shell}>
-      <div className="pshell-tagboard__bar">
+      <WorkspaceToolbar className="pshell-tagboard__bar">
         {shell.headerSlot}
         <ShellToolbar shell={shell} />
         <div className="pshell-tagboard__status">
@@ -48,7 +49,7 @@ export function HomeTagboardShell(shell: HomeShellProps) {
           <ShellClearTagsButton shell={shell} />
           <ShellLoadMore shell={shell} />
         </div>
-      </div>
+      </WorkspaceToolbar>
       {shell.selectionPromptSlot}
       {shell.isError || shell.bookmarks.length === 0 ? (
         <div className="pshell-scroll">

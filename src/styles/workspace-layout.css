@@ -1,0 +1,479 @@
+/* 登录后的页面共用停靠布局；位置只由共享偏好决定。 */
+.workspace-shell {
+  --workspace-sidebar-width: 18rem;
+}
+
+/* 几何变化交给布局快照过渡，避免主题的 transition: all 生成中途画面。 */
+.workspace-shell > .shell-header {
+  transition-property: background-color, border-color, box-shadow;
+}
+
+.workspace-toolbar-target:empty {
+  display: none;
+}
+
+.workspace-toolbar {
+  min-width: 0;
+}
+
+.workspace-action-label {
+  display: none;
+}
+
+/* 拖动时内容立即跟随分界线，避免按钮的尺寸过渡拖慢鼠标反馈。 */
+:root[data-workspace-resizing],
+:root[data-workspace-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+:root[data-workspace-resizing] .workspace-shell * {
+  transition: none !important;
+}
+
+@media (min-width: 1024px) {
+  .workspace-shell--left {
+    padding-left: var(--workspace-sidebar-width);
+  }
+
+  .workspace-shell--right {
+    padding-right: var(--workspace-sidebar-width);
+  }
+
+  /* 覆盖主题自己的页头高度与浮动外边距，侧边模式统一贴合视口。 */
+  :root .workspace-shell--side > .shell-header {
+    position: fixed;
+    inset-block: 0;
+    width: var(--workspace-sidebar-width);
+    height: 100dvh !important;
+    margin: 0;
+    padding: 1.25rem 1rem;
+    border-radius: 0;
+    border-bottom-width: 0 !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+    overflow: visible;
+  }
+
+  :root .workspace-shell--left > .shell-header {
+    left: 0;
+    right: auto;
+    border-right: 1px solid var(--border);
+  }
+
+  :root .workspace-shell--right > .shell-header {
+    right: 0;
+    left: auto;
+    border-left: 1px solid var(--border);
+  }
+
+  .workspace-resize-handle {
+    position: absolute;
+    inset-block: 0;
+    width: 12px;
+    z-index: 10;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+
+  .workspace-shell--left .workspace-resize-handle {
+    right: -6px;
+  }
+
+  .workspace-shell--right .workspace-resize-handle {
+    left: -6px;
+  }
+
+  .workspace-resize-handle::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 5px;
+    width: 2px;
+    background: var(--primary);
+    opacity: 0.15;
+    transition: opacity 160ms ease;
+  }
+
+  .workspace-resize-grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  }
+
+  .workspace-resize-handle:is(:hover, :focus-visible, [data-resizing])::before {
+    opacity: 0.8;
+  }
+
+  .workspace-resize-handle:is(:focus-visible, [data-resizing]) .workspace-resize-grip {
+    border-color: var(--primary);
+    color: var(--primary);
+    outline: 2px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  }
+
+  .workspace-shell--side .shell-header-inner {
+    container: workspace-header / inline-size;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+    gap: 1rem;
+    padding: 0;
+  }
+
+  .workspace-shell--side .shell-header-brand {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.25rem 0.625rem;
+  }
+
+  .workspace-shell--side .shell-header-logo-button {
+    grid-row: span 2;
+  }
+
+  .workspace-shell--side .shell-header-title :is(h1, p) {
+    max-width: 100%;
+  }
+
+  .workspace-shell--side .shell-header-title h1 {
+    font-size: 1.25rem;
+  }
+
+  .workspace-shell--side .version-status {
+    grid-column: 2;
+    justify-self: start;
+    padding-left: 0;
+  }
+
+  .workspace-shell--side .shell-header-actions {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    order: 1;
+    gap: 0.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .workspace-shell--side .header-action-icons {
+    display: contents;
+  }
+
+  .workspace-shell--side .shell-header-actions :is(.btn.h-11.w-11, .color-theme-trigger) {
+    width: 100%;
+    min-width: 2.75rem;
+  }
+
+  .workspace-shell--side .color-theme-picker {
+    position: static;
+  }
+
+  .workspace-shell--side .color-theme-menu {
+    left: 0;
+    right: auto;
+    max-width: 100%;
+  }
+
+  .workspace-shell--side .color-theme-menu__options {
+    flex-wrap: wrap;
+  }
+
+  :root .workspace-shell--side .workspace-navigation {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .workspace-shell--side .workspace-navigation button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .workspace-shell--side .workspace-navigation button:hover {
+    background: var(--muted);
+  }
+
+  .workspace-shell--side .workspace-navigation button[aria-current='page'] {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+
+  .workspace-shell--side .workspace-toolbar-target {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* 玻璃表面画布带外扩阴影，只允许工具区纵向滚动。 */
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0.125rem;
+  }
+
+  .workspace-shell--side .workspace-toolbar-target > .workspace-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .workspace-shell--side .bookmark-toolbar-inner {
+    padding: 0;
+  }
+
+  .workspace-shell--side .bookmark-search-desktop {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .workspace-shell--side .bookmark-search-desktop > div:first-child {
+    flex: none;
+    width: 100%;
+  }
+
+  .workspace-shell--side .bookmark-search-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+    gap: 0.375rem;
+    width: 100%;
+  }
+
+  .workspace-shell--side .bookmark-search-actions :is(button, a) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.625rem;
+  }
+
+  .workspace-shell--side .workspace-action-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+
+  .workspace-shell--side .bookmark-search-actions svg {
+    flex-shrink: 0;
+  }
+
+  .workspace-shell--side .tab-page-tools {
+    flex-direction: column;
+    align-items: stretch;
+    flex: none;
+  }
+
+  .workspace-shell--side .tab-search-toolbar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+    flex: none;
+    width: 100%;
+  }
+
+  .workspace-shell--side :is(.bookmark-search-actions, .tab-search-toolbar) > * {
+    min-width: 0;
+  }
+
+  /* 液态玻璃的新增按钮包含独立圆形按钮，需要完整一行避免文字挤压。 */
+  .workspace-shell--side .bookmark-search-actions > [data-lg-merge] {
+    grid-column: 1 / -1;
+  }
+
+  .workspace-shell--side .tab-search-toolbar > div:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 0.5rem;
+  }
+
+  .workspace-shell--side .tab-search-toolbar input {
+    min-width: 0;
+  }
+
+  .workspace-shell--side
+    :is(.tab-search-toolbar button, .tab-search-toolbar a, .workspace-shell-switcher) {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.625rem;
+  }
+
+  .workspace-shell--side .tab-search-toolbar svg {
+    flex-shrink: 0;
+  }
+
+  .workspace-shell--side :is(.workspace-panel-actions, .workspace-toolbar.pshell-tabs__bar) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .workspace-shell--side .pshell-tabs__bar > :is(h1, div) {
+    grid-column: 1 / -1;
+  }
+
+  .workspace-shell--side :is(.workspace-panel-actions, .pshell-tabs__bar) > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0.625rem;
+  }
+
+  .workspace-shell--side :is(.workspace-panel-actions, .pshell-tabs__bar) > button svg {
+    flex-shrink: 0;
+  }
+
+  .workspace-shell--side
+    :is(.pshell-topbar__tags, .pshell-tagboard__status, .pcanvas-home__status) {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .workspace-shell--side .pshell-topbar__strip {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    order: 1;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .workspace-shell--side .pshell-topbar__strip .pshell-chip {
+    width: 100%;
+    max-width: none;
+    min-height: 2.5rem;
+    justify-content: flex-start;
+  }
+
+  .workspace-shell--side .pshell-chip__count {
+    margin-left: auto;
+  }
+
+  .workspace-shell--side :is(.workspace-page, .pshell) {
+    height: 100dvh;
+  }
+
+  /* 默认书签页的标签栏原本相对视口固定；停靠时改为占据内容区的网格。 */
+  .workspace-shell--side .bookmark-layout-grid {
+    grid-template-columns: minmax(17rem, 26%) minmax(0, 1fr);
+  }
+
+  .workspace-shell--side .bookmark-layout-grid > main {
+    grid-column: 2;
+  }
+
+  .workspace-shell--side .bookmark-tag-sidebar {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.75rem 0 0.75rem 1rem;
+    z-index: 1;
+    grid-column: 1;
+  }
+
+  .workspace-shell--side .tag-sidebar {
+    padding: 1rem;
+  }
+
+  .workspace-shell--side .tag-sidebar > div:first-child {
+    flex-wrap: wrap;
+  }
+
+  .workspace-shell--side .pshell-tabs__header:empty {
+    display: none;
+  }
+
+  .workspace-shell--side .page-speed {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-top: auto;
+    flex-shrink: 0;
+  }
+
+  .workspace-shell--side .page-speed__panel {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+    right: 0;
+    max-width: 100%;
+  }
+}
+
+@container workspace-header (max-width: 17.75rem) {
+  .workspace-shell--side .shell-header-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 仅在位置切换期间命名快照，避免干扰主题扩散与其他动效。 */
+:root[data-workspace-transition] .workspace-shell > .shell-header {
+  view-transition-name: workspace-header;
+}
+
+:root[data-workspace-transition] .workspace-shell > .app-main {
+  view-transition-name: workspace-content;
+}
+
+:root[data-workspace-transition] .workspace-toolbar {
+  view-transition-name: workspace-toolbar;
+}
+
+:root[data-workspace-transition]::view-transition-group(*) {
+  animation-duration: calc(420ms * var(--motion-speed, 1));
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-workspace-transition]::view-transition-old(*),
+:root[data-workspace-transition]::view-transition-new(*) {
+  animation-duration: calc(240ms * var(--motion-speed, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-workspace-transition]::view-transition-group(*),
+  :root[data-workspace-transition]::view-transition-old(*),
+  :root[data-workspace-transition]::view-transition-new(*) {
+    animation-duration: 0.01ms;
+  }
+}

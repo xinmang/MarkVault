@@ -30,7 +30,7 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
   const statisticsEnabled = useBuiltinPluginRunning('statistics')
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 md:gap-4">
+    <div className="header-action-icons flex items-center gap-1.5 sm:gap-2 md:gap-4">
       <ThemeToggle />
       <ColorThemeSelector />
       {(agentEnabled || publicPage) && (

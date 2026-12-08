@@ -18,6 +18,7 @@ import type { TagLayout, ViewMode, VisibilityFilter } from '@/lib/constants/book
 import type { SortOption } from '@/components/common/SortSelector'
 import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
 import { useRecordTagClick } from '@/hooks/useClickTracking'
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 
 export interface BookmarkListLayoutProps {
   /* ---- 数据 ---- */
@@ -150,7 +151,7 @@ export function BookmarkListLayout({
   )
 
   const wrapperClass = fullScreen
-    ? 'w-full h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex flex-col overflow-hidden touch-none'
+    ? 'workspace-page w-full h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex flex-col overflow-hidden touch-none'
     : 'w-full mx-auto py-3 sm:py-4 md:py-6 px-3 sm:px-4 md:px-6'
 
   const mainClass = fullScreen
@@ -165,10 +166,10 @@ export function BookmarkListLayout({
       onToggleTag={batchMode ? undefined : toggleTagFromCard}
     >
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 ${fullScreen ? 'gap-0 lg:gap-6 w-full h-full overflow-hidden' : 'gap-3 sm:gap-4 md:gap-6'}`}
+        className={`bookmark-layout-grid grid grid-cols-1 lg:grid-cols-12 ${fullScreen ? 'gap-0 lg:gap-6 w-full h-full overflow-hidden' : 'gap-3 sm:gap-4 md:gap-6'}`}
       >
         {/* 左侧标签栏 */}
-        <aside className="hidden lg:block lg:col-span-3 fixed top-[calc(5rem+0.75rem)] left-3 sm:left-4 md:left-6 bottom-3 w-[calc(25%-1.5rem)] z-40">
+        <aside className="bookmark-tag-sidebar hidden lg:block lg:col-span-3 fixed top-[calc(5rem+0.75rem)] left-3 sm:left-4 md:left-6 bottom-3 w-[calc(25%-1.5rem)] z-40">
           <TagSidebar
             selectedTags={selectedTags}
             onTagsChange={onTagsChange}
@@ -311,9 +312,9 @@ function FullScreenContent(props: {
 }) {
   return (
     <>
-      <div className="flex-shrink-0 px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 md:pt-6 pb-0 sm:pb-1 w-full">
+      <WorkspaceToolbar className="bookmark-page-toolbar flex-shrink-0 px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 md:pt-6 pb-0 sm:pb-1 w-full">
         {props.headerSlot}
-        <div className="p-4 sm:p-5 w-full">
+        <div className="bookmark-toolbar-inner p-4 sm:p-5 w-full">
           <SearchToolbar
             searchMode={props.searchMode}
             onSearchModeToggle={props.onSearchModeToggle}
@@ -331,7 +332,7 @@ function FullScreenContent(props: {
             i18nNs={props.i18nNs}
           />
         </div>
-      </div>
+      </WorkspaceToolbar>
       {props.selectionPromptSlot}
       {/* 顶部留白属于滚动区域：首行书签悬停上浮、联动与选中描边不会被裁掉 */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-6 pt-3 pb-20 sm:pb-4 md:pb-6 w-full overscroll-contain">

@@ -1,3 +1,4 @@
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pin } from 'lucide-react'
@@ -54,9 +55,9 @@ export function HomeLaunchpadShell(shell: HomeShellProps) {
             {username && <span>{t('shells.greeting.name', { name: username })}</span>}
           </h1>
           <p className="pshell-launchpad__date">{today}</p>
-          <div className="pshell-launchpad__search">
+          <WorkspaceToolbar className="pshell-launchpad__search">
             <ShellToolbar shell={shell} />
-          </div>
+          </WorkspaceToolbar>
           <div className="pshell-launchpad__tags">
             {visibleTags.map((tag) => (
               <ShellTagChip key={tag.id} tag={tag} chip={tags.chip} />

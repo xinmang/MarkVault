@@ -65,20 +65,25 @@ export function TagLinkageRoot({
   const marked = useRef(new Set<Element>())
   const activeKey = useRef('')
   const clearTimer = useRef<number | undefined>(undefined)
+  const scopeRef = useRef<HTMLElement | null>(null)
 
   const clear = useCallback(() => {
     for (const element of marked.current) element.removeAttribute('data-link-state')
     marked.current.clear()
     rootRef.current?.removeAttribute('data-link-mode')
+    scopeRef.current?.removeAttribute('data-link-mode')
+    scopeRef.current = null
     activeKey.current = ''
   }, [])
 
   const previewTag = useCallback(
     (tagId: string) => {
-      const root = rootRef.current
+      // 工具栏停靠后标签通过 Portal 移到页头，联动范围仍覆盖同一工作区。
+      const root = rootRef.current?.closest<HTMLElement>('.workspace-shell') ?? rootRef.current
       const key = `tag:${tagId}`
       if (!root || activeKey.current === key) return
       clear()
+      scopeRef.current = root
       activeKey.current = key
       root.setAttribute('data-link-mode', 'tag')
       root.querySelectorAll<HTMLElement>('[data-bookmark-tags]').forEach((element) => {
@@ -95,7 +100,7 @@ export function TagLinkageRoot({
 
   const previewBookmark = useCallback(
     (card: HTMLElement) => {
-      const root = rootRef.current
+      const root = rootRef.current?.closest<HTMLElement>('.workspace-shell') ?? rootRef.current
       const tagIds = (card.dataset.bookmarkTags ?? '').split(' ').filter(Boolean)
       const key = `bookmark:${tagIds.join(',')}`
       if (!root || tagIds.length === 0) {
@@ -104,6 +109,7 @@ export function TagLinkageRoot({
       }
       if (activeKey.current === key && marked.current.has(card)) return
       clear()
+      scopeRef.current = root
       activeKey.current = key
       root.setAttribute('data-link-mode', 'bookmark')
       markElement(marked.current, card)
@@ -125,12 +131,13 @@ export function TagLinkageRoot({
       if (!enabled || !(target instanceof Element)) return
       window.clearTimeout(clearTimer.current)
       const tag = target.closest<HTMLElement>('[data-link-tag]')
-      if (tag?.dataset.linkTag && rootRef.current?.contains(tag)) {
+      const scope = rootRef.current?.closest('.workspace-shell') ?? rootRef.current
+      if (tag?.dataset.linkTag && scope?.contains(tag)) {
         previewTag(tag.dataset.linkTag)
         return
       }
       const card = target.closest<HTMLElement>('[data-bookmark-tags]')
-      if (card && rootRef.current?.contains(card)) {
+      if (card && scope?.contains(card)) {
         previewBookmark(card)
         return
       }
@@ -146,8 +153,9 @@ export function TagLinkageRoot({
   useEffect(
     () => () => {
       window.clearTimeout(clearTimer.current)
+      clear()
     },
-    []
+    [clear]
   )
 
   const value = useMemo<TagLinkageValue | null>(

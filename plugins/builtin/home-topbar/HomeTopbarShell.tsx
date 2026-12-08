@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 import {
   HomeShellRoot,
   ShellAllTagsButton,
@@ -25,7 +26,7 @@ export function HomeTopbarShell(shell: HomeShellProps) {
 
   return (
     <HomeShellRoot name="topbar" shell={shell}>
-      <div className="pshell-topbar__bar">
+      <WorkspaceToolbar className="pshell-topbar__bar">
         {shell.headerSlot}
         <ShellToolbar shell={shell} />
         <div className="pshell-topbar__tags">
@@ -57,7 +58,7 @@ export function HomeTopbarShell(shell: HomeShellProps) {
             </button>
           )}
         </div>
-      </div>
+      </WorkspaceToolbar>
       {shell.selectionPromptSlot}
       <div className="pshell-scroll">
         <ShellResults shell={shell} />

@@ -126,7 +126,7 @@ export function SearchToolbar({
       </div>
 
       {/* PC: single-row layout */}
-      <div className="hidden lg:flex items-center gap-3 w-full">
+      <div className="bookmark-search-desktop hidden lg:flex items-center gap-3 w-full">
         <SearchInput
           searchMode={searchMode}
           onSearchModeToggle={onSearchModeToggle}
@@ -134,7 +134,7 @@ export function SearchToolbar({
           onSearchKeywordChange={onSearchKeywordChange}
           placeholder={searchMode === 'bookmark' ? t('search.placeholder', t('search.bookmarkPlaceholder', '')) : t('search.tagPlaceholder', '')}
         />
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="bookmark-search-actions flex items-center gap-2 flex-shrink-0">
           {toolMenus}
           {extraActions}
         </div>
@@ -230,6 +230,7 @@ function ToolMenu({
           aria-haspopup="menu"
         >
           {icon}
+          <span className="workspace-action-label">{label}</span>
         </button>
       }
       items={items}

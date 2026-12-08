@@ -106,7 +106,7 @@
 }
 
 /* 标签芯片。选择器带上 .tag-item，压过各界面主题给标签项加的边框与阴影 */
-.pshell .pshell-chip.tag-item {
+:is(.pshell, .workspace-toolbar-target) .pshell-chip.tag-item {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -141,14 +141,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pshell .pshell-chip.tag-item:hover {
+:is(.pshell, .workspace-toolbar-target) .pshell-chip.tag-item:hover {
   border-color: oklch(from var(--primary) l c h / 0.45);
   background: var(--muted);
   box-shadow: none;
   transform: none;
 }
 
-.pshell .pshell-chip.tag-item[data-state='selected'] {
+:is(.pshell, .workspace-toolbar-target) .pshell-chip.tag-item[data-state='selected'] {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
@@ -159,7 +159,7 @@
   opacity: 0.8;
 }
 
-.pshell .pshell-chip.tag-item[data-state='related'] {
+:is(.pshell, .workspace-toolbar-target) .pshell-chip.tag-item[data-state='related'] {
   border-color: oklch(from var(--primary) l c h / 0.5);
   background: oklch(from var(--primary) l c h / 0.1);
   color: var(--primary);

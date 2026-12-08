@@ -1,3 +1,4 @@
+import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, ExternalLink, Pencil, Pin } from 'lucide-react'
@@ -80,10 +81,10 @@ export function HomeReaderShell(shell: HomeShellProps) {
       </aside>
 
       <div className="pshell-reader__main">
-        <div className="pshell-reader__toolbar">
+        <WorkspaceToolbar className="pshell-reader__toolbar">
           {shell.headerSlot}
           <ShellToolbar shell={shell} />
-        </div>
+        </WorkspaceToolbar>
         {shell.selectionPromptSlot}
         <div className="pshell-reader__panes">
           <div ref={listRef} className="pshell-reader__list" onKeyDown={moveActive}>

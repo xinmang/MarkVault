@@ -97,6 +97,17 @@
     "options": "Sort options",
     "selectSort": "Select sort order"
   },
+  "workspace": {
+    "position": "Navigation and toolbar position",
+    "positionHint": "Navigation and toolbar position: {{position}}",
+    "top": "Top",
+    "left": "Left side",
+    "right": "Right side",
+    "groups": "Group directory",
+    "resize": "Resize navigation and toolbar",
+    "resizeHint": "Drag to resize, double-click to reset; use arrow keys to adjust, Escape to cancel dragging",
+    "widthValue": "{{width}} pixels"
+  },
   "nav": {
     "primaryNavigation": "Main navigation",
     "home": "Go to Home",

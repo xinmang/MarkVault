@@ -23,6 +23,7 @@
 /* 界面动效（设置 → 动效），需在主题之后加载以便覆盖主题的悬停与入场动画 */
 @import './motion.css';
 @import './ocean-background.css';
+@import './workspace-layout.css';
 
 /* 移动端安全区域支持 */
 @supports (padding: max(0px)) {
