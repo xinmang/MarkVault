@@ -141,8 +141,10 @@
       "blue": "Vibe 蓝",
       "green": "森林绿",
       "orange": "活力橙",
-      "violet": "雅致紫"
-    }
+      "violet": "雅致紫",
+      "custom": "自定义"
+    },
+    "customColor": "自定义颜色"
   },
   "upload": {
     "dropToUpload": "松开以上传文件",

@@ -141,6 +141,10 @@ The detailed guides are currently written in Chinese.
 
 Bug reports and feature requests go to [MarkVault Issues](https://github.com/xinmang/MarkVault/issues).
 
+## Disclaimer
+
+Website names, logos and trademarks mentioned here belong to their respective owners and are unrelated to this project. MarkVault is self-hosted software. This project does not operate third-party deployments or control content posted or shared by their users. Operators are responsible for managing content on their instances, handling unlawful material and complying with applicable laws. Content and conduct created, stored or shared by third-party deployments and their users are the responsibility of the relevant operators and users and are unrelated to this project.
+
 ## Acknowledgements
 
 MarkVault builds on these projects:

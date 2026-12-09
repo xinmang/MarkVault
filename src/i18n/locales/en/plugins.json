@@ -165,7 +165,8 @@
     "s3KeysEmpty": "Enter dedicated credentials with object upload and read permissions",
     "keyRetention": "Existing private-bucket images retain encrypted read credentials from upload time. Revoking the old key at the storage service will prevent those images from loading. Their read credentials are removed when the corresponding images are deleted here."
   },
-  "paletteSettingsHint": "The palette is saved in this browser right away and stays the same across light and dark mode. Turning this off shows the default colour; turning it back on restores your choice.",
+  "paletteSettingsHint": "The palette and custom accent color are saved in this browser right away and stay the same across light and dark mode. Turning this off shows the default colour; turning it back on restores your choice.",
+  "customPaletteColor": "Custom accent color",
   "themeTransitionHint": "Controls the reveal animation when switching between light and dark mode; it does not change the palette. With this off you can still switch modes. The animation is also skipped when interface motion is off or the system asks for reduced motion.",
   "currentLightMode": "Current: light mode",
   "currentDarkMode": "Current: dark mode",
@@ -211,6 +212,12 @@
     "invalidJSON": "Not valid JSON"
   },
   "settingsOptions": {
+    "liquid-glass": {
+      "background": {
+        "ambient": "Ambient gradient",
+        "solid": "Solid color"
+      }
+    },
     "ascii": {
       "background": {
         "field": "Character field",

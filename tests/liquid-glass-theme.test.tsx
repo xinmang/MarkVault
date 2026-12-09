@@ -21,7 +21,15 @@ describe('液态玻璃主题的选项与接入', () => {
     expect(resolveLiquidGlassConfig()).toEqual(DEFAULT_LIQUID_GLASS_CONFIG)
     expect(
       resolveLiquidGlassConfig({ droplet: false, highlight: false, frost: 26, fusion: 140 })
-    ).toEqual({ elastic: false, highlight: false, frost: 26, refraction: 140 })
+    ).toEqual({
+      elastic: false,
+      highlight: false,
+      frost: 26,
+      refraction: 140,
+      background: 'ambient',
+    })
+    expect(resolveLiquidGlassConfig({ background: 'solid' }).background).toBe('solid')
+    expect(resolveLiquidGlassConfig({ background: 'invalid' }).background).toBe('ambient')
     expect(resolveLiquidGlassConfig({ droplet: 'no', frost: Number.NaN, fusion: '120' })).toEqual(
       DEFAULT_LIQUID_GLASS_CONFIG
     )
@@ -34,11 +42,12 @@ describe('液态玻璃主题的选项与接入', () => {
   it('前端默认值与内置清单的设置结构一致', () => {
     const go = read('../plugins/builtins.go')
     const schema = go.slice(go.indexOf('var liquidGlassSettings'), go.indexOf('var builtins'))
-    const { elastic, highlight, frost, refraction } = DEFAULT_LIQUID_GLASS_CONFIG
-    const defaults = { droplet: elastic, highlight, frost, fusion: refraction }
+    const { elastic, highlight, frost, refraction, background } = DEFAULT_LIQUID_GLASS_CONFIG
+    const defaults = { droplet: elastic, highlight, frost, fusion: refraction, background }
     for (const [key, value] of Object.entries(defaults)) {
       const line = schema.split('\n').find((item) => item.includes('"' + key + '":'))
-      expect(line, key).toMatch(new RegExp('"default":\\s*' + String(value) + '(\\.0)?[,}]'))
+      const expected = typeof value === 'string' ? '"' + value + '"' : String(value) + '(\\.0)?'
+      expect(line, key).toMatch(new RegExp('"default":\\s*' + expected + '[,}]'))
     }
     expect(go).toContain(
       'preference: "experimental_liquid_glass_theme_enabled", exclusive: InterfaceThemeGroup, settings: liquidGlassSettings'
@@ -53,6 +62,15 @@ describe('液态玻璃主题的选项与接入', () => {
   it('备用磨砂在玻璃渲染成功以后才被移除', () => {
     const css = read('../plugins/builtin/liquid-glass/style.css')
     expect(css).toContain('--lg-filter: blur(var(--lg-frost))')
+    expect(css).toContain("data-lg-background='solid'")
+    expect(css).toContain('background-image: none')
+    // 卡片纯色底只属于纯色背景模式，氛围渐变模式保留原有卡片外观。
+    expect(css).toMatch(
+      /\[data-lg-background='solid'\]\s+:is\(\.bookmark-card, \.bookmark-list-item\) \{\s+background: var\(--lg-tile\)/
+    )
+    expect(css).not.toMatch(
+      /:root\[data-experimental-ui='liquid-glass'\] :is\(\.bookmark-card, \.bookmark-list-item\) \{\s+background: var\(--lg-tile\)/
+    )
     expect(css).toContain('.lg-surface[data-glass-ready]')
     expect(css).toContain('@media (prefers-reduced-transparency: reduce)')
     // 两种过滤声明保持顺序一致，避免正式构建只留下带前缀的写法。

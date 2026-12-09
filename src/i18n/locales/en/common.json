@@ -141,8 +141,10 @@
       "blue": "Vibe blue",
       "green": "Forest green",
       "orange": "Vibrant orange",
-      "violet": "Refined violet"
-    }
+      "violet": "Refined violet",
+      "custom": "Custom"
+    },
+    "customColor": "Custom color"
   },
   "upload": {
     "dropToUpload": "Drop to upload",

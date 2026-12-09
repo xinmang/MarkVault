@@ -7,9 +7,13 @@ export const DEFAULT_LIQUID_GLASS_CONFIG = {
   highlight: true,
   frost: 18,
   refraction: 100,
+  background: 'ambient' as const,
 }
 
-export type LiquidGlassConfig = typeof DEFAULT_LIQUID_GLASS_CONFIG
+export type LiquidGlassBackground = 'ambient' | 'solid'
+export type LiquidGlassConfig = Omit<typeof DEFAULT_LIQUID_GLASS_CONFIG, 'background'> & {
+  background: LiquidGlassBackground
+}
 
 const clampInteger = (value: unknown, range: { min: number; max: number }, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value)
@@ -23,5 +27,6 @@ export function resolveLiquidGlassConfig(raw?: Record<string, unknown> | null): 
     highlight: typeof raw?.highlight === 'boolean' ? raw.highlight : defaults.highlight,
     frost: clampInteger(raw?.frost, LIQUID_GLASS_FROST_RANGE, defaults.frost),
     refraction: clampInteger(raw?.fusion, LIQUID_GLASS_REFRACTION_RANGE, defaults.refraction),
+    background: raw?.background === 'solid' ? 'solid' : defaults.background,
   }
 }

@@ -164,7 +164,8 @@
     "s3KeysEmpty": "填写图床专用访问密钥，至少具备对象上传和读取权限",
     "keyRetention": "已有私有桶图片保留上传时的加密读取凭据，以免切换配置后丢图。若在存储服务撤销旧密钥，这些图片将不可读取；删除对应本站图片后会清理其读取凭据。"
   },
-  "paletteSettingsHint": "配色选择立即保存在当前浏览器，明暗切换会保持同一配色。关闭后显示默认色，重新开启恢复原来的选择。",
+  "paletteSettingsHint": "配色和自定义强调色立即保存在当前浏览器，明暗切换会保持同一配色。关闭后显示默认色，重新开启恢复原来的选择。",
+  "customPaletteColor": "自定义强调色",
   "themeTransitionHint": "控制明暗切换时的扩散动画，不修改配色方案。关闭后仍可直接切换明暗；关闭界面动效或系统开启“减少动态效果”时也不播放动画。",
   "currentLightMode": "当前：明亮模式",
   "currentDarkMode": "当前：暗色模式",
@@ -209,6 +210,12 @@
     "invalidJSON": "不是有效的 JSON"
   },
   "settingsOptions": {
+    "liquid-glass": {
+      "background": {
+        "ambient": "氛围渐变",
+        "solid": "纯色"
+      }
+    },
     "ascii": {
       "background": {
         "field": "字符场",

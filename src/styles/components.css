@@ -345,6 +345,29 @@ html {
   transform: scale(1.06);
 }
 
+/* 页头菜单内直接调整自定义强调色，无需进入设置页。 */
+.color-theme-menu__custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.25rem 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.color-theme-menu__custom input[type='color'] {
+  width: 2rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .settings-toggle {
   position: relative;
   display: inline-flex;
@@ -952,7 +975,8 @@ select.input option {
   color: var(--foreground);
 }
 
-:root:not([data-experimental-ui]) :is(.settings-nav-item--active, .settings-nav-item--active:hover) {
+:root:not([data-experimental-ui])
+  :is(.settings-nav-item--active, .settings-nav-item--active:hover) {
   background: oklch(from var(--primary) l c h / 0.08);
   color: var(--primary);
   box-shadow: inset 3px 0 0 var(--primary);
@@ -1657,7 +1681,9 @@ select.input option {
   justify-content: center;
   border-radius: calc(var(--radius) * 0.75);
   color: var(--muted-foreground);
-  transition: color 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
 }
 
 .notes-dialog__icon-button:hover:not(:disabled),
@@ -2546,6 +2572,54 @@ select.input option {
 .plugin-card[data-enabled='true'] .plugins-icon {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--primary);
+}
+
+/* 设置页的分段选项在界面主题中也会使用，结构和基础状态不能只依赖紧凑管理主题。 */
+.settings-choice-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.settings-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.settings-choice[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: oklch(from var(--primary) l c h / 0.08);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.settings-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.settings-choice:not(:disabled):hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+@media (max-width: 767px) {
+  .settings-choice {
+    min-height: 40px;
+  }
 }
 
 .plugins-segmented {

@@ -13,13 +13,14 @@ const DEFAULT_COLOR_THEME_OPTION: { id: ColorTheme; swatch: string } = {
 export function ColorThemeSelector() {
   const { t } = useTranslation('common')
   const enabled = useBuiltinPlugin('palettes')
-  const { colorTheme, setColorTheme } = useThemeStore()
+  const { colorTheme, customColor, setColorTheme, setCustomColor } = useThemeStore()
   const [isOpen, setIsOpen] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
   const currentTheme =
     COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme) ?? DEFAULT_COLOR_THEME_OPTION
+  const currentSwatch = currentTheme.id === 'custom' ? customColor : currentTheme.swatch
   const currentLabel = t(`nav.colorThemes.${currentTheme.id}`)
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function ColorThemeSelector() {
       >
         <span
           className="color-theme-trigger__swatch"
-          style={{ backgroundColor: currentTheme.swatch }}
+          style={{ backgroundColor: currentSwatch }}
           aria-hidden="true"
         />
       </LiquidGlassButton>
@@ -95,13 +96,28 @@ export function ColorThemeSelector() {
                 >
                   <span
                     className="color-theme-option__swatch"
-                    style={{ backgroundColor: option.swatch }}
+                    style={{
+                      backgroundColor: option.id === 'custom' ? customColor : option.swatch,
+                    }}
                     aria-hidden="true"
                   />
                 </button>
               )
             })}
           </div>
+          {/* 调整颜色即切换到自定义配色，菜单保持打开以便连续微调。 */}
+          <label className="color-theme-menu__custom">
+            <span>{t('nav.customColor')}</span>
+            <input
+              type="color"
+              value={customColor}
+              aria-label={t('nav.customColor')}
+              onChange={(event) => {
+                setCustomColor(event.target.value)
+                setColorTheme('custom')
+              }}
+            />
+          </label>
         </div>
       )}
     </div>

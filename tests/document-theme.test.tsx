@@ -4,11 +4,13 @@ import { PluginContext } from '../src/plugins/context'
 import { DocumentTheme } from '../src/components/layout/DocumentTheme'
 import { useEffectiveColorTheme } from '../src/hooks/useEffectiveColorTheme'
 import { toggleThemeWithTransition } from '../src/lib/theme-transition'
+import { getLightModeAccent, getReadableForeground } from '../src/lib/color-themes'
 import type { PluginState } from '../shared/plugin-types'
 
 const state = vi.hoisted(() => ({
   theme: 'light',
   colorTheme: 'violet',
+  customColor: '#aabbcc',
   toggleTheme: () => {
     state.theme = state.theme === 'light' ? 'dark' : 'light'
   },
@@ -27,9 +29,11 @@ let attrs: Map<string, string>
 beforeEach(() => {
   state.theme = 'light'
   state.colorTheme = 'violet'
+  state.customColor = '#aabbcc'
   attrs = new Map()
   vi.stubGlobal('document', {
     documentElement: {
+      style: { setProperty: vi.fn() },
       setAttribute: (key: string, value: string) => attrs.set(key, value),
       getAttribute: (key: string) => attrs.get(key),
     },
@@ -107,9 +111,27 @@ describe('明暗模式与配色插件隔离', () => {
   })
   it('启用、停用、重新启用始终保留用户选择，根节点与页面一致', () => {
     expect(render(true)).toContain('data-color-theme="violet"')
+    // 明亮模式下过浅的自定义色会被压暗，暗色模式保留原色交给样式表提亮。
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-custom-primary',
+      getLightModeAccent('#aabbcc')
+    )
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-custom-foreground',
+      getReadableForeground(getLightModeAccent('#aabbcc'))
+    )
+    expect(getLightModeAccent('#aabbcc')).not.toBe('#aabbcc')
     state.toggleTheme()
     render(true)
     expect(attrs.get('data-color-theme')).toBe('violet')
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-custom-primary',
+      '#aabbcc'
+    )
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-custom-foreground',
+      '#11151c'
+    )
     render(false)
     expect(attrs.get('data-color-theme')).toBe('default')
     render(true)

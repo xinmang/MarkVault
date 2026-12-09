@@ -96,6 +96,11 @@
   --agent-signal: #c4b3ff;
   --agent-screen: #110d20;
 }
+/* 自定义配色从用户强调色派生：信号色提亮，终端底色压暗。 */
+:root[data-color-theme='custom'] .agent-access-page {
+  --agent-signal: color-mix(in srgb, var(--palette-custom-primary, #db2777) 45%, #ffffff);
+  --agent-screen: color-mix(in srgb, var(--palette-custom-primary, #db2777) 12%, #05070a);
+}
 /* VibeHub 使用清晰分栏、直角终端与蓝图网格。 */
 :root[data-experimental-ui='vibehub'] .agent-access-hero {
   border-radius: 10px;

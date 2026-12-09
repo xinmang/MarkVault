@@ -46,10 +46,12 @@ export function LiquidGlass({
     if (!enabled) return
     const root = document.documentElement
     root.style.setProperty('--lg-frost', config.frost + 'px')
+    root.setAttribute('data-lg-background', config.background)
     return () => {
       root.style.removeProperty('--lg-frost')
+      root.removeAttribute('data-lg-background')
     }
-  }, [enabled, config.frost])
+  }, [enabled, config.background, config.frost])
 
   // 浮层退场与入场后的玻璃取景依赖 DOM 监听，放在绘制之后启动，不影响首帧。
   useEffect(() => {

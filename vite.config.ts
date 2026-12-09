@@ -1,4 +1,6 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react-swc'
 import path from 'path'
 import { readFileSync } from 'node:fs'
@@ -58,6 +60,10 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, './src'),
         '@shared': path.resolve(__dirname, './shared'),
       },
+    },
+    // .data/ 存放本地 QA 与发布检查的仓库副本，site/ 是文档站工作副本，都不属于本仓库测试。
+    test: {
+      exclude: [...configDefaults.exclude, '.data/**', 'site/**'],
     },
     server: {
       port: 5173,

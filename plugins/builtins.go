@@ -43,8 +43,9 @@ var liquidGlassSettings = map[string]any{"type": "object", "additionalProperties
 	"droplet":   map[string]any{"type": "boolean", "default": true, "title": "弹性按钮 / Elastic buttons", "description": "玻璃按钮在悬停和按下时轻微鼓起 / Glass buttons swell slightly on hover and press."},
 	"highlight": map[string]any{"type": "boolean", "default": true, "title": "流动高光 / Specular highlights", "description": "玻璃边缘的高光随指针位置移动 / Rim highlights shift with the pointer position."},
 	// 数值约束使用 float64，与 JSON 解码后的清单以及配置校验保持同一类型
-	"frost":  map[string]any{"type": "integer", "minimum": 4.0, "maximum": 40.0, "default": 18.0, "title": "磨砂强度 / Frost", "description": "玻璃背后内容的模糊程度，像素 / How strongly content behind the glass is blurred, in pixels."},
-	"fusion": map[string]any{"type": "integer", "minimum": 40.0, "maximum": 160.0, "default": 100.0, "title": "折射强度 / Refraction", "description": "玻璃边缘扭曲背景的强度，百分比 / How much the glass rim bends the backdrop, in percent."},
+	"frost":      map[string]any{"type": "integer", "minimum": 4.0, "maximum": 40.0, "default": 18.0, "title": "磨砂强度 / Frost", "description": "玻璃背后内容的模糊程度，像素 / How strongly content behind the glass is blurred, in pixels."},
+	"fusion":     map[string]any{"type": "integer", "minimum": 40.0, "maximum": 160.0, "default": 100.0, "title": "折射强度 / Refraction", "description": "玻璃边缘扭曲背景的强度，百分比 / How much the glass rim bends the backdrop, in percent."},
+	"background": map[string]any{"type": "string", "enum": []any{"ambient", "solid"}, "default": "ambient", "title": "页面背景 / Page background", "description": "选择氛围渐变或纯色页面背景 / Choose an ambient gradient or a solid page background."},
 }}
 
 var builtins = []builtin{

@@ -25,6 +25,37 @@
 @import './ocean-background.css';
 @import './workspace-layout.css';
 
+/* 自定义配色在各界面主题之后应用，确保主题组件也使用用户选择的强调色。 */
+:root[data-color-theme='custom'],
+:root[data-experimental-ui] [data-color-theme='custom'] {
+  --primary: var(--palette-custom-primary, #db2777);
+  --primary-foreground: var(--palette-custom-foreground, #ffffff);
+  --accent: color-mix(in srgb, var(--palette-custom-primary, #db2777) 10%, #ffffff);
+  --accent-foreground: color-mix(in srgb, var(--palette-custom-primary, #db2777) 45%, #000000);
+  --ring: var(--palette-custom-primary, #db2777);
+  --chart-1: var(--palette-custom-primary, #db2777);
+  --sidebar-primary: var(--palette-custom-primary, #db2777);
+  --sidebar-primary-foreground: var(--palette-custom-foreground, #ffffff);
+  --sidebar-ring: var(--palette-custom-primary, #db2777);
+  --pro-accent: var(--palette-custom-primary, #db2777);
+  --pro-accent-soft: var(--accent);
+}
+
+:root[data-theme='dark'][data-color-theme='custom'],
+:root[data-theme='dark'] [data-color-theme='custom'],
+:root[data-experimental-ui][data-theme='dark'] [data-color-theme='custom'] {
+  --primary: color-mix(in srgb, var(--palette-custom-primary, #db2777) 46%, #ffffff);
+  --primary-foreground: #11151c;
+  --accent: color-mix(in srgb, var(--palette-custom-primary, #db2777) 24%, #11151c);
+  --accent-foreground: color-mix(in srgb, var(--palette-custom-primary, #db2777) 68%, #ffffff);
+  --ring: color-mix(in srgb, var(--palette-custom-primary, #db2777) 46%, #ffffff);
+  --sidebar-primary: color-mix(in srgb, var(--palette-custom-primary, #db2777) 46%, #ffffff);
+  --sidebar-primary-foreground: #11151c;
+  --sidebar-ring: color-mix(in srgb, var(--palette-custom-primary, #db2777) 46%, #ffffff);
+  --pro-accent: color-mix(in srgb, var(--palette-custom-primary, #db2777) 46%, #ffffff);
+  --pro-accent-soft: var(--accent);
+}
+
 /* 移动端安全区域支持 */
 @supports (padding: max(0px)) {
   .safe-area-bottom {

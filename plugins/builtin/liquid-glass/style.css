@@ -164,6 +164,12 @@
     system-ui, sans-serif;
 }
 
+/* 纯色模式保留当前明暗主题底色，不绘制环境光渐变。 */
+:root[data-experimental-ui='liquid-glass'][data-lg-background='solid'] body {
+  background-color: var(--background);
+  background-image: none;
+}
+
 /* 页面底色交给 body，内容区透明，背景才能从玻璃后面透出来 */
 :root[data-experimental-ui='liquid-glass'] .themed-root {
   background-color: transparent !important;
@@ -280,6 +286,18 @@
     var(--lg-tile-shadow);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* 纯色背景模式下，书签本体与封面占位也使用纯色，避免成片卡片出现渐变叠层。 */
+:root[data-experimental-ui='liquid-glass'][data-lg-background='solid']
+  :is(.bookmark-card, .bookmark-list-item) {
+  background: var(--lg-tile);
+}
+
+:root[data-experimental-ui='liquid-glass'][data-lg-background='solid']
+  :is(.bookmark-card, .bookmark-list-item)
+  [class*='bg-gradient-to-br'] {
+  background: color-mix(in srgb, var(--primary) 5%, var(--lg-tile)) !important;
 }
 
 :root[data-experimental-ui='liquid-glass'] :is(.bookmark-card, .bookmark-list-item) {
@@ -1058,17 +1076,25 @@
 }
 
 /* 首次绘制后轻柔接入折射与高光，保留已有按钮尺寸，低动态效果下直接显示。 */
-:root[data-experimental-ui='liquid-glass'] :is(.lg-surface, .lg-menu-anchor)[data-glass-ready] > canvas {
+:root[data-experimental-ui='liquid-glass']
+  :is(.lg-surface, .lg-menu-anchor)[data-glass-ready]
+  > canvas {
   animation: lg-initial-surface 160ms ease-out both;
 }
 
 @keyframes lg-initial-surface {
-  from { opacity: 0.35; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-experimental-ui='liquid-glass'] :is(.lg-surface, .lg-menu-anchor)[data-glass-ready] > canvas {
+  :root[data-experimental-ui='liquid-glass']
+    :is(.lg-surface, .lg-menu-anchor)[data-glass-ready]
+    > canvas {
     animation: none;
   }
 }
