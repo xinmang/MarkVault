@@ -299,9 +299,9 @@
         "title": "浏览器扩展",
         "description": "安装和配置浏览器扩展，快速保存书签"
       },
-      "export": {
-        "title": "数据导出",
-        "description": "导出书签数据进行备份"
+      "importExport": {
+        "title": "导入与导出",
+        "description": "从浏览器或其他服务导入书签，并导出数据备份"
       },
       "share": {
         "title": "公开分享",

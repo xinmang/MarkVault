@@ -53,9 +53,11 @@
     "header": {
       "title": "Title",
       "url": "URL",
-      "note": "Description"
+      "note": "Description",
+      "aiSummary": "AI summary"
     },
-    "noDescription": "—"
+    "noDescription": "—",
+    "aiSummaryTitle": "AI key summary"
   },
   "snapshot": {
     "title": "Snapshots",

@@ -299,9 +299,9 @@
         "title": "Browser Extension",
         "description": "Install and configure browser extension for quick bookmark saving"
       },
-      "export": {
-        "title": "Data Export",
-        "description": "Export bookmark data for backup"
+      "importExport": {
+        "title": "Import & Export",
+        "description": "Import bookmarks from your browser or other services, and export backups"
       },
       "share": {
         "title": "Public Sharing",

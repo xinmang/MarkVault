@@ -1,3 +1,5 @@
+// 注意：Tailwind v4 入口 src/styles/index.css 没有 @config，本文件不会被加载。
+// 主题色工具类的映射写在 index.css 的 @theme inline 中，修改颜色请改那里。
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],

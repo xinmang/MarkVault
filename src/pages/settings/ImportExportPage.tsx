@@ -41,7 +41,7 @@ export function ImportExportPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-16 sm:pb-0">
+    <div className="min-h-screen pb-16 sm:pb-0">
       {/* Header */}
       <div className="bg-card border-b border-border">
         <div className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8">

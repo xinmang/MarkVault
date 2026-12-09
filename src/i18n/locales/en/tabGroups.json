@@ -93,12 +93,6 @@
     "permanentDelete": "Permanent delete",
     "permanentDeleteMessage": "Are you sure you want to permanently delete \"{{title}}\"? This action cannot be undone!"
   },
-  "share": {
-    "linkCreated": "Share link created",
-    "linkCreatedMessage": "Share link created and copied to clipboard:\n\n{{url}}\n\nValid for: 30 days",
-    "linkCreatedManualCopy": "Share link created:\n\n{{url}}\n\nValid for: 30 days\n\n(Failed to copy to clipboard, please copy manually)",
-    "createFailed": "Failed to create share link"
-  },
   "export": {
     "title": "Batch exported tabs",
     "exportTime": "Export time",
@@ -245,6 +239,9 @@
     "delete": "Delete share",
     "close": "Close",
     "generating": "Generating share link...",
+    "linkCreated": "Share link created",
+    "linkCreatedMessage": "Share link created and copied to clipboard:\n\n{{url}}\n\nValid for: 30 days",
+    "linkCreatedManualCopy": "Share link created:\n\n{{url}}\n\nValid for: 30 days\n\n(Failed to copy to clipboard, please copy manually)",
     "createFailed": "Failed to create share link",
     "deleteFailed": "Failed to delete",
     "copyFailed": "Failed to copy to clipboard, please copy manually.",

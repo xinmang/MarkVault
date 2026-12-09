@@ -19,7 +19,7 @@ export function TodoPage() {
   }
 
   return (
-    <div className={`h-screen flex flex-col bg-background ${isMobile ? 'overflow-hidden' : ''}`}>
+    <div className={`h-screen flex flex-col ${isMobile ? 'overflow-hidden' : ''}`}>
       {isMobile && (
         <MobileHeader
           title={t('todo.title')}
@@ -30,7 +30,7 @@ export function TodoPage() {
       )}
 
       <div className={`flex-1 overflow-hidden ${isMobile ? 'min-h-0' : ''}`}>
-        <TodoSidebar tabGroups={tabGroupsQuery.data || []} />
+        <TodoSidebar tabGroups={tabGroupsQuery.data || []} fullPage />
       </div>
     </div>
   )

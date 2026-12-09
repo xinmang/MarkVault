@@ -12,8 +12,7 @@ export function HelpPage() {
     { question: t('help.faq.q4'), answer: t('help.faq.a4') },
     { question: t('help.faq.q5'), answer: t('help.faq.a5') },
     { question: t('help.faq.q6'), answer: t('help.faq.a6') },
-    { question: t('help.faq.q7'), answer: t('help.faq.a7') },
-    { question: t('help.faq.q8'), answer: t('help.faq.a8') }
+    { question: t('help.faq.q7'), answer: t('help.faq.a7') }
   ]
 
   const guides = [

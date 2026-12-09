@@ -12,9 +12,11 @@ import { TodoItemCard } from './TodoItemCard'
 
 interface TodoSidebarProps {
   tabGroups: TabGroup[]
+  /** 作为独立整页渲染时不铺卡片底色，让界面主题的页面背景透出来。 */
+  fullPage?: boolean
 }
 
-export function TodoSidebar({ tabGroups }: TodoSidebarProps) {
+export function TodoSidebar({ tabGroups, fullPage = false }: TodoSidebarProps) {
   const { t, i18n } = useTranslation('tabGroups')
   const isMobile = useIsMobile()
   const invalidateTabGroups = useInvalidateTabGroups()
@@ -189,7 +191,7 @@ export function TodoSidebar({ tabGroups }: TodoSidebarProps) {
   }
 
   return (
-    <div className={`todo-sidebar w-full h-full bg-card overflow-y-auto flex flex-col ${isMobile ? '' : 'border-l border-border'}`}>
+    <div className={`todo-sidebar w-full h-full overflow-y-auto flex flex-col ${fullPage ? '' : 'bg-card'} ${isMobile || fullPage ? '' : 'border-l border-border'}`}>
       {confirmState && (
         <ConfirmDialog
           isOpen={confirmState.isOpen}
@@ -202,7 +204,7 @@ export function TodoSidebar({ tabGroups }: TodoSidebarProps) {
       )}
 
       {/* 标题栏 */}
-      <div className={`todo-sidebar__header p-4 border-b border-border bg-muted sticky top-0 z-10 shadow-md ${isMobile ? 'pt-safe-area-top' : ''}`}>
+      <div className={`todo-sidebar__header p-4 border-b border-border sticky top-0 z-10 ${fullPage ? 'bg-background/80 backdrop-blur' : 'bg-muted shadow-md'} ${isMobile ? 'pt-safe-area-top' : ''}`}>
         <div className="flex items-center gap-2">
           <ListTodo className="w-5 h-5 text-foreground" />
           <h2 className="text-lg font-bold text-foreground">{t('todo.title')}</h2>

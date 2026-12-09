@@ -93,12 +93,6 @@
     "permanentDelete": "永久删除",
     "permanentDeleteMessage": "确定要永久删除\"{{title}}\"吗？此操作不可撤销！"
   },
-  "share": {
-    "linkCreated": "分享链接已创建",
-    "linkCreatedMessage": "分享链接已创建并复制到剪贴板：\n\n{{url}}\n\n有效期：30天",
-    "linkCreatedManualCopy": "分享链接已创建：\n\n{{url}}\n\n有效期：30天\n\n（复制到剪贴板失败，请手动复制）",
-    "createFailed": "创建分享链接失败"
-  },
   "export": {
     "title": "批量导出的标签页",
     "exportTime": "导出时间",
@@ -245,6 +239,9 @@
     "delete": "删除分享",
     "close": "关闭",
     "generating": "生成分享链接中...",
+    "linkCreated": "分享链接已创建",
+    "linkCreatedMessage": "分享链接已创建并复制到剪贴板：\n\n{{url}}\n\n有效期：30天",
+    "linkCreatedManualCopy": "分享链接已创建：\n\n{{url}}\n\n有效期：30天\n\n（复制到剪贴板失败，请手动复制）",
     "createFailed": "创建分享链接失败",
     "deleteFailed": "删除失败",
     "copyFailed": "无法复制到剪贴板，请手动复制链接。",

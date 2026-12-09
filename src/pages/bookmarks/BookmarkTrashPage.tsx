@@ -144,7 +144,7 @@ export function BookmarkTrashPage() {
   }
 
   return (
-    <div className={`h-screen flex flex-col bg-background ${isMobile ? 'overflow-hidden' : ''}`}>
+    <div className={`h-screen flex flex-col ${isMobile ? 'overflow-hidden' : ''}`}>
       {/* 移动端顶部工具栏 */}
       {isMobile && (
         <MobileHeader

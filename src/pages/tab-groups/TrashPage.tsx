@@ -102,7 +102,7 @@ export function TrashPage() {
   }
 
   return (
-    <div className={`h-screen flex flex-col bg-background ${isMobile ? 'overflow-hidden' : ''}`}>
+    <div className={`h-screen flex flex-col ${isMobile ? 'overflow-hidden' : ''}`}>
       {isMobile && (
         <MobileHeader
           title={t('trashPage.title')}

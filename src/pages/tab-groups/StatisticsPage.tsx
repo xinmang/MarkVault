@@ -45,7 +45,7 @@ export function StatisticsPage() {
   }
 
   return (
-    <div className={`h-screen flex flex-col bg-background ${isMobile ? 'overflow-hidden' : ''}`}>
+    <div className={`h-screen flex flex-col ${isMobile ? 'overflow-hidden' : ''}`}>
       {isMobile && (
         <MobileHeader
           title={t('statistics.title')}
