@@ -27,7 +27,7 @@ export function MobileHeader({
   
   return (
     <header
-      className="sticky top-0 left-0 right-0 border-b border-border z-30 md:hidden"
+      className="mobile-page-header sticky top-0 left-0 right-0 border-b border-border z-30 md:hidden"
       style={{ backgroundColor: 'var(--card)' }}
     >
       <div className="flex items-center justify-between h-14 px-4">

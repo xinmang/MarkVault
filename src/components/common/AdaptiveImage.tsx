@@ -1,5 +1,6 @@
 import { useState, useCallback, memo, type SyntheticEvent } from 'react'
 import { detectImageType, type ImageType } from '@/lib/image-utils'
+import { hasImageFailed, markImageFailed } from '@/lib/image-failures'
 
 interface AdaptiveImageProps {
   src: string
@@ -30,11 +31,12 @@ export const AdaptiveImage = memo(function AdaptiveImage({ src, alt, className =
   }, [src, onTypeDetected])
 
   const handleError = useCallback(() => {
+    markImageFailed(src)
     setFailedSrc(src)
     onError?.()
   }, [src, onError])
 
-  if (failedSrc === src) {
+  if (failedSrc === src || hasImageFailed(src)) {
     return null
   }
 

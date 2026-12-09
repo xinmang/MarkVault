@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import type { Bookmark } from '@/lib/types'
+import { hasImageFailed, markImageFailed } from '@/lib/image-failures'
 import { bookmarkLinkAttributes } from '@/components/bookmarks/TagLinkage'
 import { BookmarkTagList } from '@/components/bookmarks/shared/BookmarkTagList'
 import { BookmarkUrlText } from '@/components/bookmarks/shared/BookmarkUrlText'
@@ -108,9 +109,16 @@ function FocusCard(props: BookmarkEntryProps) {
       className="layout-focus__card"
       data-batch-selected={batchMode && isSelected ? 'true' : undefined}
     >
-      {image && !failed && (
+      {image && !failed && !hasImageFailed(image) && (
         <div className="layout-focus__media">
-          <img src={image} alt="" onError={() => setFailed(true)} />
+          <img
+            src={image}
+            alt=""
+            onError={() => {
+              markImageFailed(image)
+              setFailed(true)
+            }}
+          />
         </div>
       )}
       <div className="layout-focus__body">

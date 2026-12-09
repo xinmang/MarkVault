@@ -75,7 +75,8 @@ export function ResizablePanel({
   return (
     <div
       ref={panelRef}
-      className="relative flex-shrink-0 bg-card h-full"
+      className="resizable-panel relative flex-shrink-0 bg-card h-full"
+      data-side={side}
       style={{ width: `${width}px` }}
     >
       {children}

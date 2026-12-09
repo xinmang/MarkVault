@@ -1,0 +1,833 @@
+/* 液态玻璃主题：把玻璃材质铺到每个页面的内容表面。
+   三种材质：
+   - 面板（少量、大块）：半透明加背景模糊，沿用 style.css 里的 --lg-tint；
+   - 薄片（成片重复）：只做半透明和高光，不逐个模糊背景，环境光本身是平滑的渐变；
+   - 凹槽（输入、分段轨道、占位区）：比周围暗一点，带内阴影。 */
+
+/* ---------- 全局细节 ---------- */
+:root[data-experimental-ui='liquid-glass'] * {
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 34%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(code, kbd, pre):not([class*='ascii']) {
+  border-color: var(--lg-rim-soft);
+  border-radius: 0.5rem;
+  background-color: var(--lg-well);
+}
+
+/* 面板顶部加一道由上而下的柔光，和薄片共用同一种受光方向。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(.card:not(.bookmark-card), .card-solid, .glass, .color-theme-menu, .settings-mobile-menu) {
+  background: var(--lg-tile-sheen), var(--lg-tint);
+}
+
+/* ---------- 薄片 ---------- */
+:root[data-experimental-ui='liquid-glass']
+  :is(
+    .pshell-tile,
+    .pshell-reader__rail,
+    .pshell-reader__preview,
+    .layout-gallery__tile,
+    .layout-rows,
+    .layout-focus__card,
+    .layout-focus__nav,
+    .layout-board__column,
+    .layout-compact,
+    .bookmark-minimal-table,
+    .plugin-marketplace,
+    .plugin-marketplace-card,
+    .plugin-install,
+    .plugins-list,
+    .extension-download-panel,
+    .agent-feature-card,
+    .agent-endpoint-card,
+    .agent-questions,
+    .viz-root section.bg-card,
+    .viz-root figure.bg-card,
+    .viz-root div.rounded-xl.bg-card
+  ) {
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-tile-sheen), var(--lg-tile) !important;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-tile-shadow);
+}
+
+/* 用工具类拼出来的带边框小块：设置里的分组、标签页条目、待办卡片等。 */
+:root[data-experimental-ui='liquid-glass'] :where(.bg-card, .bg-card\/95, .bg-card\/80):where(.border, .border-2) {
+  border-color: var(--lg-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 8px 20px -18px rgb(24 34 78 / 46%);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-card):where(.rounded, .rounded-md) {
+  border-radius: 0.8rem;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-card, .bg-card\/80, .bg-card\/95):where(.rounded-lg) {
+  border-radius: 0.95rem;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-card, .bg-card\/95, .bg-muted\/20, .bg-muted\/30):where(.rounded-xl) {
+  border-radius: 1.15rem;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-card):where(.rounded-2xl) {
+  border-radius: 1.4rem;
+}
+
+/* 成片的小卡片自带的 backdrop-blur 工具类在这里没有可模糊的内容，逐个模糊只会拖慢滚动。 */
+:root[data-experimental-ui='liquid-glass'] :where(.bg-card\/95, .bg-card\/80).backdrop-blur-sm {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 嵌在面板或薄片里的下一层更薄，叠起来不会变成实心白。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(.settings-section, .card, .bg-card, .plugin-install, .plugin-marketplace)
+  :where(.bg-card, .settings-item, .plugin-marketplace-card) {
+  background: var(--lg-tile-nested);
+}
+
+/* ---------- 凹槽 ---------- */
+:root[data-experimental-ui='liquid-glass']
+  :is(
+    .pshell-reader__media,
+    .layout-gallery__media,
+    .layout-focus__media,
+    .layout-compact__items,
+    .bookmark-minimal-head,
+    .pshell-count,
+    .layout-group-count,
+    .plugins-segmented,
+    .settings-choice-group,
+    .plugin-form__value
+  ) {
+  border-color: var(--lg-rim-soft);
+  background-color: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.plugins-segmented, .settings-choice-group) {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgb(20 28 60 / 12%);
+}
+
+/* 分段轨道里被选中的那一格是一片浮起的透镜。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(
+    .plugins-segmented > button[aria-pressed='true'],
+    .plugins-segmented > button.is-active,
+    .bg-muted > button.bg-card,
+    .bg-muted > button[aria-pressed='true'],
+    .bg-muted > button[aria-selected='true']
+  ) {
+  border-radius: 999px;
+  background: var(--lg-lens);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 2px 6px rgb(0 0 0 / 14%);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.inline-flex.rounded-lg.border.bg-muted, .inline-flex.rounded-lg.bg-muted) {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgb(20 28 60 / 12%);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.inline-flex.rounded-lg.bg-muted) > button {
+  border-radius: 999px;
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    color 200ms ease,
+    transform 300ms var(--lg-spring);
+}
+
+/* ---------- 遮罩与浮层 ---------- */
+:root[data-experimental-ui='liquid-glass'] :is(.fixed, .absolute).inset-0:where(.bg-background\/80) {
+  background-color: rgb(8 12 26 / 28%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+:root[data-experimental-ui='liquid-glass'][data-theme='dark']
+  :is(.fixed, .absolute).inset-0:where(.bg-background\/80) {
+  background-color: rgb(0 0 0 / 46%);
+}
+
+/* 没有语义类名的对话框面板：整页遮罩下的第一层卡片。 */
+:root[data-experimental-ui='liquid-glass']
+  .fixed.inset-0
+  > :is(.card, .bg-card, .bg-background, [role='dialog'], [role='alertdialog']):not(
+    [data-glass-ready],
+    .drawer-panel
+  ) {
+  border: 1px solid var(--lg-rim-soft);
+  border-radius: 1.75rem;
+  background: var(--lg-tile-sheen), var(--lg-tint-strong) !important;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 30px 70px -28px rgb(8 14 40 / 55%),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+  backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+}
+
+/* 手机端页内的标题栏与分区导航：整条厚玻璃，内容从下面滚过。 */
+:root[data-experimental-ui='liquid-glass'] :is(.mobile-page-header, .mobile-section-nav) {
+  border-color: var(--lg-rim-soft);
+  background: var(--lg-tint-strong) !important;
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+/* 抽屉：贴边的一整片厚玻璃，外侧两角是圆的。 */
+:root[data-experimental-ui='liquid-glass'] .drawer-panel {
+  border: 0;
+  border-right: 1px solid var(--lg-rim-soft);
+  border-radius: 0 1.75rem 1.75rem 0;
+  background: var(--lg-tile-sheen), var(--lg-tint-strong) !important;
+  box-shadow:
+    inset -1px 0 0 var(--lg-rim),
+    24px 0 60px -30px rgb(8 14 40 / 55%);
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+  backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+  overflow: hidden;
+}
+
+:root[data-experimental-ui='liquid-glass'] .drawer-panel[data-side='right'] {
+  border-right: 0;
+  border-left: 1px solid var(--lg-rim-soft);
+  border-radius: 1.75rem 0 0 1.75rem;
+  box-shadow:
+    inset 1px 0 0 var(--lg-rim),
+    -24px 0 60px -30px rgb(8 14 40 / 55%);
+}
+
+/* 抽屉本身已经是一片玻璃，放进去的侧栏不再套一层面板，也不重复入场。 */
+:root[data-experimental-ui='liquid-glass']
+  .drawer-panel
+  :is(.tab-group-sidebar, .todo-sidebar, .tag-sidebar) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+
+/* 抽屉里的分区不再各自铺底色，整片玻璃连成一体。 */
+:root[data-experimental-ui='liquid-glass'] .drawer-panel :where(.bg-background) {
+  background-color: transparent;
+}
+
+/* 贴着触发器弹出的小面板：颜色选择、标签输入、批量操作菜单、排序列表。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(
+    .lg-batch-tag-menu,
+    .absolute.top-full.rounded-lg.border,
+    [role='listbox'].absolute,
+    .page-speed__panel,
+    .bookmark-hover-card
+  ) {
+  border: 1px solid var(--lg-rim-soft);
+  border-radius: calc(var(--radius) * 1.1);
+  background: var(--lg-tile-sheen), var(--lg-tint-strong) !important;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+  backdrop-filter: blur(calc(var(--lg-frost) * 1.4)) saturate(180%);
+}
+
+/* 吸顶的表头和面板标题下面会有内容滚过，需要模糊才能读清。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(th.sticky.bg-card, thead.sticky.bg-card, .sticky.bg-muted, .sticky.bg-card, .sticky.bg-background) {
+  background-color: var(--lg-tint-strong);
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 0.8)) saturate(160%);
+  backdrop-filter: blur(calc(var(--lg-frost) * 0.8)) saturate(160%);
+}
+
+/* ---------- 书签页 ---------- */
+:root[data-experimental-ui='liquid-glass'] .bookmark-card {
+  border-radius: calc(var(--radius) * 1.35);
+}
+
+/* 没有封面时的占位区和图标底：一小片带环境色的凹槽。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(.bookmark-card, .bookmark-list-item)
+  [class*='bg-gradient-to-br'] {
+  --lg-gradient-from: color-mix(in srgb, var(--lg-wash-a) 60%, transparent);
+  --lg-gradient-to: color-mix(in srgb, var(--lg-wash-b) 52%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.bookmark-tag-chip, .bookmark-media-chip) {
+  border: 1px solid var(--lg-hairline);
+  background-color: var(--lg-tile-nested);
+  box-shadow: inset 0 1px 0 var(--lg-rim-soft);
+  color: var(--muted-foreground);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 300ms var(--lg-spring);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.bookmark-tag-chip--interactive, .bookmark-media-chip):hover {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 40%, transparent);
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 12%, var(--lg-tile-hover));
+  color: var(--foreground);
+}
+
+:root[data-experimental-ui='liquid-glass'] .bookmark-minimal-table {
+  overflow: hidden;
+  border-radius: calc(var(--radius) * 1.2);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.bookmark-minimal-row, .layout-row, .pshell-reader__row, .pshell-tagboard__row, .pcanvas-row) {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(
+    .bookmark-minimal-row,
+    .layout-row,
+    .pshell-reader__row,
+    .pshell-tagboard__row,
+    .pcanvas-row,
+    .layout-compact__header,
+    .layout-domains__toggle,
+    .layout-edit,
+    .pshell-pill
+  ):hover {
+  background-color: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.pshell-reader__row[data-active='true'], .layout-focus__chip[aria-current='true']) {
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 14%, var(--lg-tile));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lg-selection-edge) 36%, transparent);
+}
+
+/* 标签：未选中是一片薄玻璃，选中后整片染成强调色。 */
+:root[data-experimental-ui='liquid-glass']
+  :is(.pshell, .workspace-toolbar-target, .layout-cloud, .layout-bars, .tag-sidebar)
+  .tag-item:not([data-state='selected'], [aria-pressed='true']) {
+  background-color: var(--lg-tile);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.pshell, .workspace-toolbar-target, .layout-cloud, .layout-bars, .tag-sidebar)
+  .tag-item:not([data-state='selected'], [aria-pressed='true']):hover {
+  background-color: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.pshell, .workspace-toolbar-target, .layout-cloud, .layout-bars, .tag-sidebar)
+  .tag-item[data-state='related'] {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 38%, transparent);
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 13%, var(--lg-tile));
+}
+
+:root[data-experimental-ui='liquid-glass'] .tag-item:is([data-state='selected'], [aria-pressed='true']) {
+  border-color: transparent;
+  background-color: var(--lg-action-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 34%),
+    0 8px 18px -10px var(--lg-selection-edge);
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass'] .tag-sidebar {
+  border: 1px solid var(--lg-rim-soft);
+  border-radius: calc(var(--radius) * 1.3);
+  background: var(--lg-tile-sheen), var(--lg-tint);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.pshell-tabs, .pcanvas) {
+  background: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-tabs__button {
+  border-color: var(--lg-hairline);
+  background: var(--lg-tile);
+  box-shadow: inset 0 1px 0 var(--lg-rim);
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-tabs__button:hover {
+  background: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.pshell-timeline__cards, .layout-timeline__period)::before {
+  background: var(--lg-lens);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-selection-edge) 22%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] .layout-gallery__tile {
+  overflow: hidden;
+  border-radius: calc(var(--radius) * 1.2);
+  transition:
+    transform 320ms var(--lg-spring),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.layout-gallery__tile, .pshell-tile, .layout-focus__card, .plugin-marketplace-card):hover {
+  border-color: var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 18px 34px -22px rgb(24 34 78 / 62%);
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.layout-gallery__tile, .pshell-tile, .plugin-marketplace-card):hover {
+  transform: translateY(-2px);
+}
+
+:root[data-experimental-ui='liquid-glass'] .layout-focus__chip {
+  border-color: var(--lg-hairline);
+  background: var(--lg-tile);
+}
+
+/* 画廊里没有封面的格子：带环境色的凹槽，首字母只留一层淡影。 */
+:root[data-experimental-ui='liquid-glass'] .layout-gallery__media[data-empty='true'] {
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--lg-wash-a) 60%, transparent),
+      color-mix(in srgb, var(--lg-wash-b) 52%, transparent)
+    ),
+    var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass'] .layout-gallery__initial {
+  color: color-mix(in srgb, var(--lg-selection-edge) 16%, transparent);
+}
+
+/* 条形标签：长度条换成强调色的浅染，选中后整条点亮。 */
+:root[data-experimental-ui='liquid-glass'] .layout-bars__fill {
+  background: color-mix(in srgb, var(--lg-selection-edge) 20%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] .layout-bars__row[data-state='related'] .layout-bars__fill {
+  background: color-mix(in srgb, var(--lg-selection-edge) 34%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] .layout-bars__row[data-state='selected'] .layout-bars__fill {
+  background: rgb(255 255 255 / 20%);
+}
+
+/* 三栏版式：标签栏、列表、预览是三片各自浮起的玻璃，中间露出环境光。 */
+:root[data-experimental-ui='liquid-glass'] .pshell--reader {
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__rail {
+  overflow: hidden;
+  border: 1px solid var(--lg-rim-soft);
+  border-radius: calc(var(--radius) * 1.3);
+  background: var(--lg-tile-sheen), var(--lg-tint) !important;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__toolbar {
+  padding: 0 0 0.75rem;
+  border-bottom: 0;
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__panes {
+  gap: 0.75rem;
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__list {
+  gap: 2px;
+  border: 1px solid var(--lg-hairline);
+  border-radius: calc(var(--radius) * 1.3);
+  background: var(--lg-tile-sheen), var(--lg-tile);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-tile-shadow);
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__preview {
+  border-radius: calc(var(--radius) * 1.3);
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell-reader__row {
+  border-radius: calc(var(--radius) * 0.8);
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell .pshell-reader__tag.pshell-reader__tag {
+  border-radius: calc(var(--radius) * 0.7);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] .pshell .pshell-reader__tag.pshell-reader__tag:hover {
+  background: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  .pshell
+  .pshell-reader__tag.pshell-reader__tag[data-state='selected'] {
+  background: color-mix(in srgb, var(--lg-selection-edge) 14%, var(--lg-tile));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lg-selection-edge) 36%, transparent);
+  color: var(--foreground);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  .pshell
+  .pshell-reader__tag.pshell-reader__tag[data-state='related'] {
+  color: var(--lg-selection-edge);
+}
+
+/* ---------- 标签页 ---------- */
+/* 页头在玻璃主题下是悬浮的，多占了一段外边距；全屏页面的高度要一并扣掉，否则整页会多出一小段滚动。 */
+:root[data-experimental-ui='liquid-glass']
+  .workspace-shell:not(.workspace-shell--side)
+  :is(.workspace-page, .pshell) {
+  height: calc(100dvh - 4.5rem);
+}
+
+@media (min-width: 640px) {
+  :root[data-experimental-ui='liquid-glass']
+    .workspace-shell:not(.workspace-shell--side)
+    :is(.workspace-page, .pshell) {
+    height: calc(100dvh - 5.75rem);
+  }
+}
+
+/* 两侧栏从整面实心改成浮在环境光上的圆角面板。 */
+:root[data-experimental-ui='liquid-glass'] .resizable-panel {
+  padding: 0.5rem 0 0.75rem 0.75rem;
+  background: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] .resizable-panel[data-side='right'] {
+  padding: 0.5rem 0.75rem 0.75rem 0;
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.tab-group-sidebar, .todo-sidebar) {
+  overflow: hidden;
+  border: 1px solid var(--lg-rim-soft);
+  border-radius: calc(var(--radius) * 1.3);
+  background: var(--lg-tile-sheen), var(--lg-tint);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+:root[data-experimental-ui='liquid-glass'] .todo-sidebar {
+  overflow-y: auto;
+}
+
+:root[data-experimental-ui='liquid-glass'] .todo-sidebar__header {
+  border-bottom-color: var(--lg-rim-soft);
+  background-color: var(--lg-tint-strong);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 0.8)) saturate(160%);
+  backdrop-filter: blur(calc(var(--lg-frost) * 0.8)) saturate(160%);
+}
+
+/* 中间列原来铺了一层静音底色，交还给环境光。 */
+:root[data-experimental-ui='liquid-glass'] .workspace-page :where(.bg-muted\/30) {
+  background-color: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] .tab-group-sidebar :where(.group, [role='treeitem']) {
+  border-radius: 0.7rem;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+/* 标签页条目：一排薄片，悬停时略微提亮。 */
+:root[data-experimental-ui='liquid-glass'] .card :where(.group.flex.rounded.border) {
+  border-radius: 0.9rem;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] .card :where(.group.flex.rounded.border.bg-card):hover {
+  border-color: var(--lg-rim);
+  background: var(--lg-tile-hover);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 12px 24px -20px rgb(24 34 78 / 60%);
+}
+
+/* ---------- 设置 ---------- */
+:root[data-experimental-ui='liquid-glass'] .settings-page-shell.card {
+  background: color-mix(in srgb, var(--lg-tint) 52%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] .settings-item {
+  border-radius: 0.95rem;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.plugin-form__field, .plugin-form__actions, .pcanvas-settings__row, .settings-plugin-entry) {
+  border-color: var(--lg-rim-soft);
+}
+
+:root[data-experimental-ui='liquid-glass'] .settings-plugin-list {
+  overflow: hidden;
+  border-color: var(--lg-hairline);
+  border-radius: 1rem;
+  background: var(--lg-tile-nested);
+  box-shadow: inset 0 1px 0 var(--lg-rim);
+}
+
+:root[data-experimental-ui='liquid-glass'] .settings-plugin-row {
+  background: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.settings-plugin-icon, .settings-section-icon) {
+  border: 1px solid var(--lg-hairline);
+  background: linear-gradient(135deg, var(--lg-icon-from), var(--lg-icon-to));
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    0 6px 14px -10px var(--lg-selection-edge);
+  color: var(--foreground);
+}
+
+:root[data-experimental-ui='liquid-glass'] .settings-file-picker {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 34%, var(--lg-rim-soft));
+  border-radius: 1.1rem;
+  background-color: var(--lg-tile-nested);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 320ms var(--lg-spring);
+}
+
+:root[data-experimental-ui='liquid-glass'] .settings-file-picker:hover {
+  border-color: var(--lg-selection-edge);
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 8%, var(--lg-tile-hover));
+}
+
+/* 用工具类拼的原生按钮：补上胶囊外形和按压反馈。 */
+:root[data-experimental-ui='liquid-glass']
+  button:where(.bg-card.border, .bg-primary, .bg-destructive, .bg-success):where(.rounded-md, .rounded-lg) {
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-soft),
+    0 8px 18px -12px rgb(24 34 78 / 46%);
+  transition:
+    transform 320ms var(--lg-spring),
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  button:where(.bg-card.border, .bg-primary, .bg-destructive, .bg-success):where(.rounded-md, .rounded-lg):not(
+    :disabled
+  ):active {
+  transform: scale(0.96);
+}
+
+/* 状态色按钮沿用玻璃按钮的受光，换上各自的底色。 */
+:root[data-experimental-ui='liquid-glass'] .btn:is(.btn-warning) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 30%), transparent 55%),
+    var(--lg-warning-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 50%),
+    0 8px 18px -10px var(--lg-warning-fill);
+  color: #2b1d00;
+}
+
+:root[data-experimental-ui='liquid-glass'] .btn:is(.btn-error, .btn-danger, .btn-destructive) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 20%), transparent 55%),
+    var(--lg-danger-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 38%),
+    0 8px 18px -10px var(--lg-danger-fill);
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass'] .btn:is(.btn-success) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 20%), transparent 55%),
+    color-mix(in srgb, var(--lg-success) 86%, #06301a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 38%),
+    0 8px 18px -10px var(--lg-success);
+  color: #fff;
+}
+
+/* ---------- 插件管理 ---------- */
+:root[data-experimental-ui='liquid-glass'] :is(.plugin-marketplace, .plugin-install, .plugins-list) {
+  border-radius: calc(var(--radius) * 1.35);
+}
+
+:root[data-experimental-ui='liquid-glass'] .plugin-marketplace-card {
+  border-radius: 1.1rem;
+  transition:
+    transform 320ms var(--lg-spring),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] .plugins-search {
+  border-color: var(--lg-edge);
+  border-radius: 999px;
+  background: var(--lg-tint);
+  box-shadow:
+    inset 0 1px 2px rgb(30 45 90 / 12%),
+    0 1px 0 var(--lg-rim-soft);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] .plugins-search:focus-within {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-selection-edge) 18%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] .plugins-search input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] .plugins-segmented > button {
+  border-radius: 999px;
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 300ms var(--lg-spring);
+}
+
+/* ---------- 统计 ---------- */
+:root[data-experimental-ui='liquid-glass'] .viz-root :is(.bg-card, .viz-kpi-cell) {
+  background-color: var(--lg-tile);
+}
+
+:root[data-experimental-ui='liquid-glass'] .viz-root :is(section, figure).bg-card {
+  border-radius: calc(var(--radius) * 1.15);
+}
+
+/* 指标格之间原来靠 1px 的底色缝隙分隔；玻璃上改用内描线，格子本身保持通透。 */
+:root[data-experimental-ui='liquid-glass'] .viz-root .viz-kpi {
+  background: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] .viz-root .viz-kpi-cell {
+  background: transparent;
+  box-shadow: inset -1px 0 0 var(--lg-rim-soft);
+  transition: background-color 200ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] .viz-root button.viz-kpi-cell:hover {
+  background: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass'] .viz-root :is(.bg-muted, .hover\:bg-muted:hover) {
+  background-color: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass'] .viz-root :is(th.sticky, thead.sticky).bg-card {
+  background-color: var(--lg-tint-strong);
+}
+
+/* ---------- Agent 对话 ---------- */
+:root[data-experimental-ui='liquid-glass'] :is(.agent-chat-workspace, .agent-float-panel) {
+  border: 1px solid var(--lg-rim-soft);
+  background: var(--lg-tile-sheen), var(--lg-tint);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+:root[data-experimental-ui='liquid-glass'] :is(.agent-setup, .agent-suggestions > button) {
+  border-color: var(--lg-hairline);
+  background: var(--lg-tile);
+  box-shadow: inset 0 1px 0 var(--lg-rim);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 320ms var(--lg-spring);
+}
+
+:root[data-experimental-ui='liquid-glass'] .agent-suggestions > button:hover {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 40%, transparent);
+  background: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .agent-suggestions > button:hover {
+  transform: translateY(-2px);
+}
+
+/* ---------- 扩展与说明页 ---------- */
+:root[data-experimental-ui='liquid-glass'] .extension-download-panel {
+  border-radius: calc(var(--radius) * 1.35) !important;
+  border-color: var(--lg-hairline) !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] details.card > summary {
+  cursor: pointer;
+}
+
+:root[data-experimental-ui='liquid-glass'] a.card {
+  transition:
+    transform 320ms var(--lg-spring),
+    border-color 220ms ease,
+    box-shadow 240ms ease;
+}
+
+:root[data-experimental-ui='liquid-glass'] a.card:hover {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 40%, var(--lg-rim-soft));
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] a.card:hover {
+  transform: translateY(-2px);
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 639px) {
+  :root[data-experimental-ui='liquid-glass'] .resizable-panel,
+  :root[data-experimental-ui='liquid-glass'] .resizable-panel[data-side='right'] {
+    padding: 0;
+  }
+
+  :root[data-experimental-ui='liquid-glass'] .bookmark-card {
+    border-radius: calc(var(--radius) * 1.15);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-experimental-ui='liquid-glass'] body {
+    background-image: none;
+  }
+}

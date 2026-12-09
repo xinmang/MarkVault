@@ -1,1 +1,4 @@
 @import '../../../plugins/builtin/liquid-glass/style.css';
+@import '../../../plugins/builtin/liquid-glass/utilities.css';
+@import '../../../plugins/builtin/liquid-glass/surfaces.css';
+@import '../../../plugins/builtin/liquid-glass/motion.css';

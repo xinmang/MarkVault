@@ -2,6 +2,7 @@ import {
   forwardRef,
   lazy,
   Suspense,
+  useEffect,
   useLayoutEffect,
   useMemo,
   type ComponentPropsWithoutRef,
@@ -11,6 +12,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePlugins } from '@/plugins/context'
 import { useThemeStore } from '@/stores/themeStore'
 import { LiquidGlassContext, useLiquidGlassTheme } from './context'
+import { watchGlassMotion } from './glass-motion'
 import { resolveLiquidGlassConfig } from './settings'
 import type { GlassDroplet, GlassOptics } from './vendor/glass-layer'
 
@@ -48,6 +50,12 @@ export function LiquidGlass({
       root.style.removeProperty('--lg-frost')
     }
   }, [enabled, config.frost])
+
+  // 浮层退场与入场后的玻璃取景依赖 DOM 监听，放在绘制之后启动，不影响首帧。
+  useEffect(() => {
+    if (!enabled || !animated) return
+    return watchGlassMotion()
+  }, [enabled, animated])
 
   return <LiquidGlassContext.Provider value={glass}>{children}</LiquidGlassContext.Provider>
 }

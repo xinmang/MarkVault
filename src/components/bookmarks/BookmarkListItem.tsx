@@ -1,10 +1,10 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Bookmark } from '@/lib/types'
 import { useRecordBookmarkClick } from '@/hooks/useClickTracking'
 import { DefaultBookmarkIconComponent } from './DefaultBookmarkIcon'
 import { BookmarkTagList } from './shared/BookmarkTagList'
-import { getFaviconUrl, isGoogleDefaultIcon } from './bookmark-utils'
+import { useFaviconFallback } from './shared/useFaviconFallback'
 import { BookmarkUrlText } from './shared/BookmarkUrlText'
 import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
 import { useBookmarkHoverCard } from './shared/BookmarkHoverCard'
@@ -35,9 +35,6 @@ export const BookmarkListItem = memo(function BookmarkListItem({
   showEditHint = false,
 }: BookmarkListItemProps) {
   const { t } = useTranslation('bookmarks')
-  const [coverImageError, setCoverImageError] = useState(false)
-  const [faviconError, setFaviconError] = useState(false)
-  const [googleFaviconIsDefault, setGoogleFaviconIsDefault] = useState(false)
   const recordClick = useRecordBookmarkClick(readOnly)
   const screenshotLightbox = useScreenshotLightbox()
   const { defaultBookmarkIcon: defaultIcon, urlPrivacy } = useExperimentalFeatures()
@@ -45,27 +42,21 @@ export const BookmarkListItem = memo(function BookmarkListItem({
   const title = bookmark.title?.trim()
   const titleIsUrl = !title || title === bookmark.url || /^https?:\/\//i.test(title)
 
-  const googleFaviconUrl = getFaviconUrl(bookmark.url)
-
-  // 后端每次重新签发后封面/图标 URL 会变，旧的失败状态必须重置，否则图片会一直隐藏
-  useEffect(() => {
-    setCoverImageError(false)
-  }, [bookmark.cover_image])
-
-  useEffect(() => {
-    setFaviconError(false)
-    setGoogleFaviconIsDefault(false)
-  }, [bookmark.favicon, bookmark.url])
-  
   // 决定显示什么图片 - 四级回退策略
   // 1. cover_image (封面图)
   // 2. favicon (网站图标，从插件获取)
   // 3. Google Favicon API (但跳过默认灰色地球)
   // 4. 动画图标
-  const hasCoverImage = bookmark.cover_image && !coverImageError
-  const hasFavicon = !hasCoverImage && bookmark.favicon && !faviconError
-  const shouldShowGoogleFavicon = !hasCoverImage && !hasFavicon && googleFaviconUrl && !faviconError && !googleFaviconIsDefault
-  const shouldShowIcon = hasCoverImage || hasFavicon || shouldShowGoogleFavicon
+  const {
+    googleFaviconUrl,
+    hasCoverImage,
+    hasFavicon,
+    hasGoogleFavicon: shouldShowGoogleFavicon,
+    hasAnyIcon: shouldShowIcon,
+    setCoverImageError,
+    setFaviconError,
+    checkIfGoogleDefaultIcon,
+  } = useFaviconFallback(bookmark)
 
   const handleVisit = () => {
     // 记录点击统计
@@ -131,12 +122,7 @@ export const BookmarkListItem = memo(function BookmarkListItem({
                   src={googleFaviconUrl}
                   alt={bookmark.title}
                   className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
-                  onLoad={(e) => {
-                    const img = e.target as HTMLImageElement
-                    if (isGoogleDefaultIcon(img)) {
-                      setGoogleFaviconIsDefault(true)
-                    }
-                  }}
+                  onLoad={(e) => checkIfGoogleDefaultIcon(e.currentTarget)}
                   onError={() => setFaviconError(true)}
                 />
               ) : null

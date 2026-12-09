@@ -5,6 +5,7 @@ import { BookmarkTagList } from '@/components/bookmarks/shared/BookmarkTagList'
 import { BookmarkUrlText } from '@/components/bookmarks/shared/BookmarkUrlText'
 import { useBookmarkHoverCard } from '@/components/bookmarks/shared/BookmarkHoverCard'
 import { motionIndexStyle } from '@/lib/motion'
+import { hasImageFailed, markImageFailed } from '@/lib/image-failures'
 import {
   BookmarkFavicon,
   InlineBatchCheckbox,
@@ -43,7 +44,7 @@ function GalleryTile(props: BookmarkEntryProps & { index: number }) {
   const hoverCardProps = useBookmarkHoverCard(bookmark)
   const image = tileImage(bookmark)
   const [failed, setFailed] = useState<string>()
-  const showImage = !!image && failed !== image
+  const showImage = !!image && failed !== image && !hasImageFailed(image)
   const host = bookmarkHost(bookmark.url)
 
   return (
@@ -57,7 +58,15 @@ function GalleryTile(props: BookmarkEntryProps & { index: number }) {
       <button type="button" className="layout-gallery__open" onClick={entry.activate} title={entry.tooltip}>
         <span className="layout-gallery__media" data-empty={showImage ? undefined : 'true'}>
           {showImage ? (
-            <img src={image} alt="" loading="lazy" onError={() => setFailed(image)} />
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              onError={() => {
+                markImageFailed(image)
+                setFailed(image)
+              }}
+            />
           ) : (
             <>
               <BookmarkFavicon bookmark={bookmark} className="layout-gallery__placeholder-icon" />

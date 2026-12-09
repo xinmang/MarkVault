@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { TabItemList } from '@/components/tab-groups/TabItemList'
 import type { TabGroup, TabGroupItem } from '@/lib/types'
+import { markImageFailed, noteTabFaviconLoaded, tabFaviconSources, TAB_DEFAULT_ICON } from '@/lib/image-failures'
 import {
   groupItemListProps,
   type TabGroupsGridProps,
@@ -64,7 +65,7 @@ function CompactGroup({
             <>
               <TabGroupTitle gridProps={gridProps} group={group} />
               <span className="layout-group-count">{items.length}</span>
-              {!open && <FaviconStack items={items} extractDomain={gridProps.extractDomain} />}
+              {!open && <FaviconStack items={items} />}
             </>
           )}
         </button>
@@ -80,26 +81,19 @@ function CompactGroup({
   )
 }
 
-function FaviconStack({
-  items,
-  extractDomain,
-}: {
-  items: TabGroupItem[]
-  extractDomain: (url: string) => string
-}) {
+function FaviconStack({ items }: { items: TabGroupItem[] }) {
   if (items.length === 0) return null
   return (
     <span className="layout-compact__favicons" aria-hidden="true">
       {items.slice(0, PREVIEW_COUNT).map((item) => (
         <img
           key={item.id}
-          src={
-            item.favicon ||
-            `https://www.google.com/s2/favicons?domain=${extractDomain(item.url)}&sz=32`
-          }
+          src={tabFaviconSources(item)[0] ?? TAB_DEFAULT_ICON}
           alt=""
           loading="lazy"
+          onLoad={(event) => noteTabFaviconLoaded(item, event.currentTarget)}
           onError={(event) => {
+            markImageFailed(event.currentTarget.getAttribute('src'))
             event.currentTarget.style.visibility = 'hidden'
           }}
         />

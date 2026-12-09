@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Copy, ExternalLink, Pencil, Pin } from 'lucide-react'
 import { NotesButton } from '@/components/notes/NotesButton'
 import type { Bookmark } from '@/lib/types'
+import { hasImageFailed, markImageFailed } from '@/lib/image-failures'
 import { BookmarkTagList } from '@/components/bookmarks/shared/BookmarkTagList'
 import { BookmarkUrlText } from '@/components/bookmarks/shared/BookmarkUrlText'
 import { TagButton } from '../layouts/TagButton'
@@ -206,9 +207,16 @@ function ReaderPreview({ shell, bookmark }: { shell: HomeShellProps; bookmark: B
 
   return (
     <article className="pshell-reader__preview group">
-      {image && !imageFailed && (
+      {image && !imageFailed && !hasImageFailed(image) && (
         <div className="pshell-reader__media">
-          <img src={image} alt="" onError={() => setImageFailed(true)} />
+          <img
+            src={image}
+            alt=""
+            onError={() => {
+              markImageFailed(image)
+              setImageFailed(true)
+            }}
+          />
         </div>
       )}
       <header className="pshell-reader__header">

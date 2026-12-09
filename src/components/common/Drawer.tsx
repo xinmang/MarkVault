@@ -76,7 +76,8 @@ export function Drawer({ isOpen, onClose, children, title, side = 'left' }: Draw
 
       {/* 抽屉内容 */}
       <div
-        className={`fixed top-0 ${side}-0 h-full w-[280px] max-w-[80vw] border-r border-border transform transition-transform duration-300 ease-out flex flex-col ${
+        data-side={side}
+        className={`drawer-panel fixed top-0 ${side}-0 h-full w-[280px] max-w-[80vw] border-r border-border transform transition-transform duration-300 ease-out flex flex-col ${
           isOpen ? slideClass : slideOutClass
         }`}
         style={{

@@ -30,6 +30,7 @@ import type {
   ExperimentalUrlPrivacyEffect,
 } from '@/lib/types'
 import { getFaviconUrl } from '@/components/bookmarks/bookmark-utils'
+import { hasImageFailed, markImageFailed } from '@/lib/image-failures'
 
 export type HoverCardRarity = 'base' | 'advanced' | 'collector' | 'secret'
 
@@ -370,8 +371,15 @@ export function BookmarkTradingCard({
     '--tcg-rotate-x': `${(0.5 - pointerY) * tiltStrength}deg`,
     '--tcg-rotate-y': `${(pointerX - 0.5) * tiltStrength}deg`,
   }
-  const screenshotUrl = bookmark.screenshot?.url
-  const imageUrl = screenshotUrl || bookmark.cover_image || bookmark.favicon || getFaviconUrl(bookmark.url)
+  // 依次尝试截图、封面、自带图标和 Google 图标，跳过已经加载失败的地址
+  const [, setFailedCount] = useState(0)
+  const artwork = [
+    { url: bookmark.screenshot?.url, kind: 'is-screenshot' },
+    { url: bookmark.cover_image, kind: 'is-cover' },
+    { url: bookmark.favicon, kind: 'is-icon' },
+    { url: getFaviconUrl(bookmark.url), kind: 'is-icon' },
+  ].find((item) => !!item.url && !hasImageFailed(item.url))
+  const isScreenshot = artwork?.kind === 'is-screenshot'
   const domain = (() => {
     try {
       return new URL(bookmark.url).hostname.replace(/^www\./, '')
@@ -403,12 +411,18 @@ export function BookmarkTradingCard({
           </div>
         </header>
 
-        <div className={`bookmark-tcg-card__artwork${screenshotUrl ? ' is-screenshot' : ''}`}>
-          <img
-            src={imageUrl}
-            alt=""
-            className={screenshotUrl ? 'is-screenshot' : bookmark.cover_image ? 'is-cover' : 'is-icon'}
-          />
+        <div className={`bookmark-tcg-card__artwork${isScreenshot ? ' is-screenshot' : ''}`}>
+          {artwork?.url && (
+            <img
+              src={artwork.url}
+              alt=""
+              className={artwork.kind}
+              onError={() => {
+                markImageFailed(artwork.url)
+                setFailedCount((count) => count + 1)
+              }}
+            />
+          )}
           <div className="bookmark-tcg-card__domain">
             <Globe2 className="h-3.5 w-3.5" />
             <CardUrl value={domain} privacy={urlPrivacy} />

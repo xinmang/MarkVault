@@ -7,6 +7,7 @@ import { useIsMobile } from '@/hooks/useMediaQuery'
 import { DropdownMenu } from '@/components/common/DropdownMenu'
 import { NotesButton, NotesPreview } from '@/components/notes/NotesButton'
 import { useNotesStore } from '@/stores/notesStore'
+import { markImageFailed, noteTabFaviconLoaded, tabFaviconSources, TAB_DEFAULT_ICON } from '@/lib/image-failures'
 
 interface TabItemProps {
   item: TabGroupItem
@@ -118,19 +119,16 @@ export function TabItem({
 
       {/* Favicon */}
       <img
-        src={item.favicon || `https://www.google.com/s2/favicons?domain=${extractDomain(item.url)}&sz=32`}
+        src={tabFaviconSources(item)[0] ?? TAB_DEFAULT_ICON}
         alt=""
         className="w-5 h-5 flex-shrink-0"
+        onLoad={(e) => noteTabFaviconLoaded(item, e.currentTarget)}
         onError={(e) => {
+          // 记下失败的地址，再换下一个还没失败过的来源；都不行就用默认图标
           const target = e.currentTarget
-          const googleFaviconUrl = `https://www.google.com/s2/favicons?domain=${extractDomain(item.url)}&sz=32`
-          // 如果当前不是 Google Favicon API，先尝试它
-          if (!target.src.includes('google.com/s2/favicons')) {
-            target.src = googleFaviconUrl
-          } else {
-            // 最终回退到默认图标
-            target.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%236b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>')
-          }
+          markImageFailed(target.getAttribute('src'))
+          const next = tabFaviconSources(item)[0] ?? TAB_DEFAULT_ICON
+          if (target.getAttribute('src') !== next) target.src = next
         }}
       />
 

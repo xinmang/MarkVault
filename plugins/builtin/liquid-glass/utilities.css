@@ -1,0 +1,457 @@
+/* 液态玻璃主题下补齐主题色工具类。
+   项目的 Tailwind v4 入口没有加载 tailwind.config.js，bg-card、text-muted-foreground 等不会生成，
+   大量页面因此既没有底色也没有文字层次。这里只在玻璃主题内补齐，并把底色换成玻璃材质。
+   选择器用 :where() 保持最低优先级，组件自己的样式仍然优先。 */
+
+/* ---------- 文字 ---------- */
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-foreground,
+    .text-base-content,
+    .text-card-foreground,
+    .text-popover-foreground,
+    .hover\:text-foreground:hover,
+    .hover\:text-base-content:hover
+  ) {
+  color: var(--foreground);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.text-muted-foreground, .text-base-content\/70, .text-base-content\/80) {
+  color: var(--muted-foreground);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-muted-foreground\/80,
+    .text-muted-foreground\/70,
+    .text-base-content\/60,
+    .hover\:text-base-content\/70:hover
+  ) {
+  color: color-mix(in srgb, var(--muted-foreground) 82%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-muted-foreground\/60,
+    .text-muted-foreground\/50,
+    .text-base-content\/50,
+    .text-base-content\/40
+  ) {
+  color: color-mix(in srgb, var(--muted-foreground) 64%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.text-muted-foreground\/30, .text-border) {
+  color: color-mix(in srgb, var(--muted-foreground) 36%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-primary,
+    .text-primary\/90,
+    .hover\:text-primary:hover,
+    .group:hover .group-hover\:text-primary
+  ) {
+  color: var(--primary);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.text-primary\/80, .text-primary\/60, .hover\:text-primary\/80:hover) {
+  color: color-mix(in srgb, var(--primary) 76%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.text-primary-foreground, .text-primary-content) {
+  color: var(--primary-foreground);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.text-accent) {
+  color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.text-success, .text-success\/90, .hover\:text-success\/80:hover) {
+  color: var(--lg-success);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.text-warning, .text-warning\/90) {
+  color: var(--lg-warning);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-error,
+    .text-destructive,
+    .text-destructive\/90,
+    .hover\:text-error:hover,
+    .hover\:text-destructive\/80:hover
+  ) {
+  color: var(--lg-danger);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.text-info) {
+  color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .text-destructive-foreground,
+    .text-error-content,
+    .text-success-foreground,
+    .text-success-content,
+    .text-info-content,
+    .hover\:text-destructive-foreground:hover
+  ) {
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.text-warning-content) {
+  color: #2b1d00;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.fill-muted-foreground) {
+  fill: var(--muted-foreground);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.fill-primary) {
+  fill: var(--primary);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.accent-primary) {
+  accent-color: var(--lg-action-fill);
+}
+
+/* ---------- 底色：卡片换成薄玻璃，静音色换成凹槽 ---------- */
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-card, .bg-card\/95, .bg-card\/80, .bg-card\/50, .bg-popover, .hover\:bg-card:hover) {
+  background-color: var(--lg-tile);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-muted, .bg-muted\/80, .bg-base-200, .bg-base-200\/80, .bg-secondary\/20) {
+  background-color: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-muted\/50, .bg-muted\/40, .bg-muted\/30, .bg-muted\/20, .bg-base-300, .bg-border) {
+  background-color: color-mix(in srgb, var(--lg-well) 62%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .hover\:bg-muted:hover,
+    .hover\:bg-muted\/80:hover,
+    .hover\:bg-accent:hover,
+    .hover\:bg-base-300:hover
+  ) {
+  background-color: var(--lg-tile-hover);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .hover\:bg-muted\/50:hover,
+    .hover\:bg-muted\/30:hover,
+    .hover\:bg-base-200\/60:hover,
+    .hover\:bg-accent\/20:hover
+  ) {
+  background-color: color-mix(in srgb, var(--lg-tile-hover) 70%, transparent);
+}
+
+/* 用页面底色垫底的输入框、内嵌面板换成凹槽；整页容器的底色让给环境光。
+   半透明的整页遮罩另见 surfaces.css。 */
+:root[data-experimental-ui='liquid-glass'] :where(.bg-background, .bg-base-100) {
+  background-color: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.h-screen, .min-h-screen):where(.bg-background, .bg-base-100) {
+  background-color: transparent;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-background\/80, .bg-background\/70) {
+  background-color: color-mix(in srgb, var(--background) 62%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-primary, .hover\:bg-primary:hover) {
+  background-color: var(--primary);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.hover\:bg-primary\/90:hover) {
+  background-color: color-mix(in srgb, var(--primary) 88%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-primary\/5, .hover\:bg-primary\/5:hover, .bg-accent\/5) {
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 7%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-primary\/10, .bg-accent\/10) {
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 13%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .bg-primary\/20,
+    .bg-accent\/20,
+    .hover\:bg-primary\/20:hover,
+    .group:hover .group-hover\:bg-primary\/20
+  ) {
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 22%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-primary-content, .bg-primary-content\/25, .bg-primary-content\/20, .bg-primary-content\/10) {
+  background-color: rgb(255 255 255 / 18%);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.hover\:bg-primary-content\/20:hover) {
+  background-color: rgb(255 255 255 / 28%);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-success, .hover\:bg-success\/90:hover) {
+  background-color: var(--lg-success);
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-warning) {
+  background-color: var(--lg-warning-fill);
+  color: #2b1d00;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .bg-destructive,
+    .bg-error,
+    .hover\:bg-destructive:hover,
+    .hover\:bg-destructive\/90:hover
+  ) {
+  background-color: var(--lg-danger-fill);
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-info) {
+  background-color: var(--lg-action-fill);
+  color: #fff;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.bg-success\/5, .bg-success\/10, .bg-success\/20, .hover\:bg-success\/10:hover) {
+  background-color: color-mix(in srgb, var(--lg-success) 13%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .bg-warning\/5,
+    .bg-warning\/10,
+    .hover\:bg-warning\/10:hover,
+    .hover\:bg-warning\/20:hover
+  ) {
+  background-color: color-mix(in srgb, var(--lg-warning) 15%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .bg-error\/5,
+    .bg-error\/10,
+    .bg-error\/20,
+    .bg-destructive\/10,
+    .bg-destructive\/20,
+    .hover\:bg-error\/10:hover,
+    .hover\:bg-error\/20:hover,
+    .hover\:bg-destructive\/10:hover
+  ) {
+  background-color: color-mix(in srgb, var(--lg-danger) 13%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-info\/10) {
+  background-color: color-mix(in srgb, var(--lg-selection-edge) 13%, transparent);
+}
+
+/* ---------- 描边与聚焦环 ---------- */
+:root[data-experimental-ui='liquid-glass']
+  :where(.border-border, .border-base-300, .border-base-200, .border-muted) {
+  border-color: var(--border);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.border-border\/70, .border-border\/60, .border-border\/50, .border-base-300\/50) {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-background) {
+  border-color: var(--background);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.border-primary, .border-accent, .hover\:border-primary:hover, .border-l-primary) {
+  border-color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-t-primary) {
+  border-top-color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-b-primary) {
+  border-bottom-color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .border-primary\/50,
+    .border-primary\/30,
+    .border-primary\/25,
+    .hover\:border-primary\/60:hover,
+    .hover\:border-primary\/50:hover,
+    .hover\:border-primary\/30:hover
+  ) {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 46%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-primary\/20, .border-primary\/10) {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 22%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-primary-content) {
+  border-color: rgb(255 255 255 / 60%);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.border-success, .border-success\/30, .border-success\/20, .hover\:border-success\/50:hover) {
+  border-color: color-mix(in srgb, var(--lg-success) 42%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .border-warning,
+    .border-warning\/30,
+    .border-warning\/20,
+    .hover\:border-warning\/50:hover
+  ) {
+  border-color: color-mix(in srgb, var(--lg-warning) 46%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .border-destructive,
+    .border-destructive\/20,
+    .border-error\/30,
+    .border-error\/20,
+    .hover\:border-destructive\/50:hover
+  ) {
+  border-color: color-mix(in srgb, var(--lg-danger) 44%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.border-info\/30) {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 36%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .hover\:border-muted-foreground\/50:hover,
+    .hover\:border-muted-foreground\/20:hover
+  ) {
+  border-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .ring-primary,
+    .ring-primary\/40,
+    .ring-info\/20,
+    .focus\:ring-primary:focus,
+    .focus-within\:ring-primary:focus-within,
+    .focus-visible\:ring-primary\/60:focus-visible
+  ) {
+  --tw-ring-color: color-mix(in srgb, var(--lg-selection-edge) 55%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.ring-success\/20) {
+  --tw-ring-color: color-mix(in srgb, var(--lg-success) 22%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.ring-warning\/20) {
+  --tw-ring-color: color-mix(in srgb, var(--lg-warning) 24%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.ring-error\/20) {
+  --tw-ring-color: color-mix(in srgb, var(--lg-danger) 22%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.ring-foreground\/40) {
+  --tw-ring-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .focus-visible\:outline-ring:focus-visible,
+    .focus-visible\:outline-primary:focus-visible,
+    .peer:focus-visible ~ .peer-focus-visible\:outline-primary
+  ) {
+  outline-color: var(--lg-selection-edge);
+}
+
+/* ---------- 渐变：品牌图标块和提示条 ---------- */
+:root[data-experimental-ui='liquid-glass'] :where(.bg-gradient-to-br, .bg-gradient-to-r) {
+  --lg-gradient-angle: 135deg;
+  --lg-gradient-from: transparent;
+  --lg-gradient-to: transparent;
+  background-image: linear-gradient(
+    var(--lg-gradient-angle),
+    var(--lg-gradient-from),
+    var(--lg-gradient-to)
+  );
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.bg-gradient-to-r) {
+  --lg-gradient-angle: 90deg;
+}
+
+/* 品牌图标块是一片带一点强调色的玻璃，里面的图标继续用前景色。 */
+:root[data-experimental-ui='liquid-glass'] :where(.from-primary) {
+  --lg-gradient-from: var(--lg-icon-from);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.to-secondary) {
+  --lg-gradient-to: var(--lg-icon-to);
+}
+
+/* 渐变文字和进度条需要足够深的颜色。 */
+:root[data-experimental-ui='liquid-glass'] :where(.bg-clip-text.from-primary) {
+  --lg-gradient-from: var(--foreground);
+  --lg-gradient-to: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.from-primary.to-primary\/90) {
+  --lg-gradient-from: var(--lg-selection-edge);
+  --lg-gradient-to: var(--lg-action-fill);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.from-base-300) {
+  --lg-gradient-from: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.to-base-300) {
+  --lg-gradient-to: var(--lg-well);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(.from-primary\/20, .from-primary\/10, .from-success\/20) {
+  --lg-gradient-from: color-mix(in srgb, var(--lg-selection-edge) 16%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass'] :where(.from-primary\/5, .from-primary\/4) {
+  --lg-gradient-from: color-mix(in srgb, var(--lg-selection-edge) 8%, transparent);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .to-primary\/5,
+    .to-secondary\/5,
+    .to-secondary\/8,
+    .to-secondary\/10,
+    .to-secondary\/20,
+    .to-accent\/5,
+    .to-success\/10
+  ) {
+  --lg-gradient-to: color-mix(in srgb, var(--lg-wash-b) 46%, transparent);
+}

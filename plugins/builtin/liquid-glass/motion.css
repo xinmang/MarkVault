@@ -1,0 +1,571 @@
+/* 液态玻璃主题的动效：入场、退场与加载。
+   节奏取自 Liquid Glass UI 文档：对话框从略小处升起并回弹，150ms 内下沉退场；
+   浮层淡入并由模糊变清晰，收起更平静；通知从 80% 弹开，离开时略微放大并模糊；
+   折叠内容从 2px 的模糊里展开。
+   时长统一乘以 --motion-speed，位移乘以 --motion-scale；
+   动效关闭或系统要求减少动态效果时 data-motion 为 off，这里的入场与退场都不生效。 */
+
+:root[data-experimental-ui='liquid-glass'] {
+  --lg-spring-settle: linear(
+    0,
+    0.094,
+    0.303,
+    0.54,
+    0.752,
+    0.914,
+    1.02,
+    1.076,
+    1.094,
+    1.089,
+    1.07,
+    1.048,
+    1.027,
+    1.011,
+    1,
+    0.993,
+    0.991,
+    0.991,
+    0.993,
+    0.995,
+    1
+  );
+  --lg-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  interpolate-size: allow-keywords;
+}
+
+/* 同级序号只属于元素自己：不注册的话，子元素会继承父级的序号，跟着多等一段。 */
+@property --lg-enter-i {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* ---------- 页面内容入场 ----------
+   整页只做透明度过渡（usePageTransition），位移放在各个内容块上：
+   内容区里有 position: fixed 的侧栏，给整页加 transform 会改变它的定位基准。 */
+@keyframes lg-enter-block {
+  from {
+    opacity: 0;
+    transform: translateY(calc(14px * var(--motion-scale, 1)));
+    filter: blur(3px);
+  }
+}
+
+@keyframes lg-enter-item {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10px * var(--motion-scale, 1)));
+  }
+}
+
+@keyframes lg-enter-chip {
+  from {
+    opacity: 0;
+    transform: translateY(calc(8px * var(--motion-scale, 1)))
+      scale(calc(1 - 0.06 * var(--motion-scale, 1)));
+  }
+}
+
+@keyframes lg-enter-fade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes lg-enter-side {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lg-enter-from, -12px) * var(--motion-scale, 1)));
+  }
+}
+
+/* 成块的内容：升起、淡入，并从轻微的模糊里变清晰。
+   块里可能有 WebGL 玻璃按钮，位移结束后由 glass-motion.ts 通知它们重新取景，这里不做缩放。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
+  :where(
+    .app-main
+      .card:not(
+        .bookmark-card,
+        .settings-page-shell,
+        .lg-surface,
+        .animate-pulse,
+        .animate-fade-in,
+        .fixed.inset-0 > *,
+        .viz-root *
+      ),
+    .settings-section,
+    .settings-related-plugins,
+    .plugin-marketplace,
+    .plugin-install,
+    .plugins-toolbar,
+    .extension-download-panel,
+    .agent-chat-workspace,
+    .pshell-group,
+    .pshell-tagboard__column,
+    .layout-board__column,
+    .layout-compact,
+    .layout-rows,
+    .bookmark-minimal-table
+  ) {
+  animation: lg-enter-block calc(460ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+  animation-delay: calc(var(--lg-enter-i, 0) * 46ms * var(--motion-speed, 1));
+}
+
+/* 块里的条目带一点回弹，依次跟上。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
+  :where(.settings-item, .settings-nav-item, .todo-sidebar .group.bg-card) {
+  animation: lg-enter-item calc(440ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+  animation-delay: calc(min(var(--lg-enter-i, 0), 6) * 30ms * var(--motion-speed, 1));
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
+  :where(
+    .interface-theme-card,
+    .plugin-marketplace-card,
+    .pshell-topbar__strip > .pshell-chip,
+    .pshell-tile,
+    .agent-suggestions > button
+  ) {
+  animation: lg-enter-chip calc(440ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+  animation-delay: calc(min(var(--lg-enter-i, 0), 6) * 30ms * var(--motion-speed, 1));
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
+  :where(
+    .settings-category-heading,
+    .settings-page-shell,
+    .plugins-heading,
+    .app-main h1:not(.viz-root *)
+  ) {
+  animation: lg-enter-fade calc(360ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
+  :where(.tab-group-sidebar, .todo-sidebar, .tag-sidebar) {
+  animation: lg-enter-side calc(480ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+}
+
+:root[data-experimental-ui='liquid-glass'] .todo-sidebar {
+  --lg-enter-from: 12px;
+}
+
+/* 同级内容依次进入，最多错开 8 个。序号只写给会入场的元素，
+   长列表（书签）不受这些位置选择器影响。 */
+:root[data-experimental-ui='liquid-glass']
+  :where(
+    .card:not(.bookmark-card),
+    .settings-section,
+    .settings-item,
+    .interface-theme-card,
+    .plugin-marketplace-card,
+    .settings-nav-item,
+    .pshell-chip,
+    .pshell-tile,
+    .pshell-group,
+    .pshell-tagboard__column,
+    .layout-board__column,
+    .agent-suggestions > button,
+    .todo-sidebar .group.bg-card,
+    .vibehub-popover[role='menu'] > *,
+    .color-theme-menu__options > *
+  ) {
+  --lg-enter-i: 0;
+
+  &:nth-child(2) {
+    --lg-enter-i: 1;
+  }
+  &:nth-child(3) {
+    --lg-enter-i: 2;
+  }
+  &:nth-child(4) {
+    --lg-enter-i: 3;
+  }
+  &:nth-child(5) {
+    --lg-enter-i: 4;
+  }
+  &:nth-child(6) {
+    --lg-enter-i: 5;
+  }
+  &:nth-child(7) {
+    --lg-enter-i: 6;
+  }
+  &:nth-child(8) {
+    --lg-enter-i: 7;
+  }
+  &:nth-child(n + 9) {
+    --lg-enter-i: 8;
+  }
+}
+
+/* 书签列表沿用“设置 → 动效”里选的入场方式，换成玻璃的弹性节奏。 */
+@keyframes lg-item-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lg-item-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(16px * var(--motion-scale, 1)))
+      scale(calc(1 - 0.035 * var(--motion-scale, 1)));
+  }
+}
+
+@keyframes lg-item-scale {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - 0.1 * var(--motion-scale, 1)));
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion-entrance='fade'] [data-motion-item] {
+  animation: lg-item-fade calc(380ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+  animation-delay: calc(min(var(--motion-index, 0), 10) * 32ms * var(--motion-speed, 1));
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion-entrance='rise'] [data-motion-item] {
+  animation: lg-item-rise calc(520ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+  animation-delay: calc(min(var(--motion-index, 0), 10) * 32ms * var(--motion-speed, 1));
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion-entrance='scale'] [data-motion-item] {
+  animation: lg-item-scale calc(500ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+  animation-delay: calc(min(var(--motion-index, 0), 10) * 32ms * var(--motion-speed, 1));
+}
+
+/* ---------- 浮层 ---------- */
+/* 淡入并由模糊变清晰，从触发它的一侧长出来。 */
+@keyframes lg-pop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--lg-pop-from, -6px) * var(--motion-scale, 1))) scale(0.95);
+    filter: blur(3px);
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(
+    .color-theme-menu,
+    .settings-mobile-menu,
+    .page-speed__panel,
+    .lg-batch-tag-menu,
+    .absolute.top-full.rounded-lg.border,
+    [role='listbox'].absolute,
+    .vibehub-popover:not([data-glass-popup])
+  ) {
+  transform-origin: top center;
+  animation: lg-pop-rise calc(300ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.color-theme-menu, .settings-mobile-menu) {
+  transform-origin: top right;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.lg-batch-tag-menu, .vibehub-popover[data-side='top']) {
+  --lg-pop-from: 6px;
+  transform-origin: bottom center;
+}
+
+/* 菜单项依次浮出。 */
+@keyframes lg-menu-item {
+  from {
+    opacity: 0;
+    transform: translateY(calc(5px * var(--motion-scale, 1)));
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.vibehub-popover[role='menu'] > *, .color-theme-menu__options > *) {
+  animation: lg-menu-item calc(280ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+  animation-delay: calc((var(--lg-enter-i, 0) * 22ms + 40ms) * var(--motion-speed, 1));
+}
+
+/* ---------- 对话框 ---------- */
+/* 遮罩淡入，面板从略小处升起并回弹；各对话框原来的通用缩放动画统一换成这一套。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(
+    .vibehub-modal-layer,
+    .fixed.inset-0.animate-fade-in,
+    .fixed.inset-0.bg-background\/80,
+    .fixed.inset-0 > .absolute.inset-0
+  ) {
+  animation: lg-dialog-fade calc(220ms * var(--motion-speed, 1)) ease-out backwards;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  .fixed.inset-0
+  > :is(
+    .card,
+    .bg-card,
+    .vibehub-modal-panel,
+    .modal-box,
+    [role='dialog'],
+    [role='alertdialog']
+  ):not(.lg-surface--dialog, .drawer-panel, .absolute.inset-0) {
+  animation:
+    lg-dialog-rise calc(600ms * var(--motion-speed, 1)) var(--lg-spring-settle) backwards,
+    lg-dialog-fade calc(200ms * var(--motion-speed, 1)) ease-out backwards;
+}
+
+/* 抽屉从贴靠的一侧滑入。 */
+@keyframes lg-drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(var(--lg-drawer-from, -104%));
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'] .drawer-panel[data-side='right'] {
+  --lg-drawer-from: 104%;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .drawer-panel {
+  animation: lg-drawer-in calc(420ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+}
+
+/* ---------- 通知 ---------- */
+@keyframes lg-toast-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .vibehub-toast {
+  transform-origin: top right;
+  animation:
+    lg-toast-in calc(520ms * var(--motion-speed, 1)) var(--lg-spring-settle) backwards,
+    lg-dialog-fade calc(180ms * var(--motion-speed, 1)) ease-out backwards;
+}
+
+/* ---------- 退场 ----------
+   React 卸载浮层是瞬间的。glass-motion.ts 在节点移除的同一帧放回一份不可交互的副本，
+   这里让它下沉、淡出，结束后由脚本清掉。 */
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost],
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost] * {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+/* 遮罩自己提亮；面板各自淡出，面板上的背景模糊在淡出过程中保持不变。 */
+@keyframes lg-exit-dim {
+  to {
+    background-color: transparent;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes lg-exit-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lg-exit-sink {
+  to {
+    opacity: 0;
+    transform: translateY(calc(8px * var(--motion-scale, 1))) scale(0.97);
+  }
+}
+
+@keyframes lg-exit-pop {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+    filter: blur(2px);
+  }
+}
+
+@keyframes lg-exit-toast {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(4px);
+  }
+}
+
+@keyframes lg-exit-drawer {
+  to {
+    opacity: 0.4;
+    transform: translateX(var(--lg-drawer-from, -104%));
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost='layer'] {
+  animation: lg-exit-dim calc(150ms * var(--motion-speed, 1)) var(--lg-exit) forwards !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost='layer'] > * {
+  animation: lg-exit-fade calc(150ms * var(--motion-speed, 1)) var(--lg-exit) forwards !important;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  [data-lg-ghost='layer']
+  > :not(.vibehub-modal-backdrop, .modal-backdrop, .drawer-panel, .absolute.inset-0) {
+  animation: lg-exit-sink calc(150ms * var(--motion-speed, 1)) var(--lg-exit) forwards !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost='layer'] > .drawer-panel {
+  animation: lg-exit-drawer calc(200ms * var(--motion-speed, 1)) var(--lg-exit) forwards !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost='pop'] {
+  animation: lg-exit-pop calc(140ms * var(--motion-speed, 1)) var(--lg-exit) forwards !important;
+}
+
+:root[data-experimental-ui='liquid-glass'] [data-lg-ghost='toast'] {
+  animation: lg-exit-toast calc(150ms * var(--motion-speed, 1)) ease-in forwards !important;
+}
+
+/* ---------- 加载 ---------- */
+/* 骨架：玻璃片缓缓呼吸，里面扫过一道高光。呼吸写在骨架自身上，关闭动效后加载指示仍然保留。 */
+@keyframes lg-breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes lg-shimmer {
+  from {
+    background-position: -120% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'] .animate-pulse {
+  animation: lg-breathe 1.8s ease-in-out infinite;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  :is(.card.animate-pulse > div, .animate-pulse.bg-base-200, .animate-pulse.bg-muted) {
+  border-radius: calc(var(--radius) * 0.9);
+  background-color: var(--lg-well);
+  background-image: none;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.card.animate-pulse > div, .animate-pulse.bg-base-200, .animate-pulse.bg-muted) {
+  background-image: linear-gradient(100deg, transparent 30%, var(--lg-rim) 50%, transparent 70%);
+  background-repeat: no-repeat;
+  background-size: 55% 100%;
+  animation: lg-shimmer 1.6s ease-in-out infinite;
+}
+
+/* 骨架按顺序出现，短暂的加载不会整片闪一下。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .card.animate-pulse {
+  animation:
+    lg-enter-fade calc(320ms * var(--motion-speed, 1)) var(--lg-ease) backwards,
+    lg-breathe 1.8s ease-in-out infinite;
+  animation-delay:
+    calc(var(--lg-enter-i, 0) * 60ms * var(--motion-speed, 1)),
+    calc(var(--lg-enter-i, 0) * 120ms);
+}
+
+/* 圆环：一段在玻璃圆环里流动的光。只有一条边的写法补成完整的环。 */
+:root[data-experimental-ui='liquid-glass'] div.animate-spin.rounded-full {
+  border-color: color-mix(in srgb, var(--lg-selection-edge) 16%, transparent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--lg-selection-edge) 46%, transparent));
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.55, 0.2, 0.45, 0.8);
+}
+
+:root[data-experimental-ui='liquid-glass'] div.animate-spin.rounded-full.border-b-2 {
+  border-width: 2px;
+}
+
+:root[data-experimental-ui='liquid-glass']
+  div.animate-spin.rounded-full:where(.border-b-2, .border-b-primary) {
+  border-bottom-color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass']
+  div.animate-spin.rounded-full:where(.border-t-primary, .border-t-transparent) {
+  border-top-color: var(--lg-selection-edge);
+}
+
+:root[data-experimental-ui='liquid-glass'] svg.animate-spin:where(.text-primary) {
+  color: var(--lg-selection-edge);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--lg-selection-edge) 40%, transparent));
+}
+
+/* 加载指示稍后才浮现：很快完成的请求不会闪出一个圆环。 */
+@keyframes lg-loader-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(div.animate-spin.rounded-full, svg.animate-spin:where(.text-primary, .mx-auto)) {
+  animation:
+    spin 0.9s cubic-bezier(0.55, 0.2, 0.45, 0.8) infinite,
+    lg-loader-in calc(320ms * var(--motion-speed, 1)) var(--lg-spring) 90ms backwards;
+}
+
+/* 图片占位淡出、图片淡入。 */
+:root[data-experimental-ui='liquid-glass'] img.transition-opacity {
+  transition-duration: 360ms;
+  transition-timing-function: var(--lg-ease);
+}
+
+/* ---------- 展开与折叠 ---------- */
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] details::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    block-size calc(250ms * var(--motion-speed, 1)) var(--lg-exit),
+    opacity calc(200ms * var(--motion-speed, 1)) ease,
+    filter calc(200ms * var(--motion-speed, 1)) ease,
+    content-visibility calc(250ms * var(--motion-speed, 1)) allow-discrete;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+  filter: none;
+  transition:
+    block-size calc(450ms * var(--motion-speed, 1)) var(--lg-spring-settle),
+    opacity calc(320ms * var(--motion-speed, 1)) ease,
+    filter calc(320ms * var(--motion-speed, 1)) ease,
+    content-visibility calc(450ms * var(--motion-speed, 1)) allow-discrete;
+}
+
+/* ---------- 交互细节 ---------- */
+/* 批量操作条从底边升起。条幅自己用 translate 居中，位移写在 transform 上互不干扰。 */
+@keyframes lg-bar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(1rem * var(--motion-scale, 1))) scale(0.97);
+  }
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .lg-batch-bar {
+  animation: lg-bar-rise calc(390ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
+}
+
+/* 行内出现的提示与校验信息、登录注册卡片。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .animate-fade-in:not(.fixed) {
+  animation: lg-enter-fade calc(300ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+}
+
+:root[data-experimental-ui='liquid-glass'][data-motion='on'] .card.animate-fade-in:not(.fixed) {
+  animation: lg-enter-block calc(520ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+}
+
+/* 首次绘制后折射与高光接入得更缓一些。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  :is(.lg-surface, .lg-menu-anchor)[data-glass-ready]
+  > canvas {
+  animation: lg-initial-surface 240ms var(--lg-ease) both;
+}

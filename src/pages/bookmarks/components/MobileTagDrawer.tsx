@@ -55,7 +55,7 @@ export function MobileTagDrawer({
         onClick={onClose}
       />
 
-      <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-background border-r border-border shadow-xl animate-in slide-in-from-left duration-300 flex flex-col">
+      <div className="drawer-panel absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-background border-r border-border shadow-xl animate-in slide-in-from-left duration-300 flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-border bg-background flex-shrink-0">
           <h3 className="text-lg font-semibold text-foreground">{t('tags:filter.title')}</h3>
           <button
