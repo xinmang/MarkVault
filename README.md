@@ -32,6 +32,35 @@ The deployment targets one host and one container. Multiple replicas sharing a d
 | Import and export       | JSON import and export, compatible with legacy TMarks JSON                                                |
 | Languages               | English and Simplified Chinese interface                                                                  |
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/media/screenshots/home-light.webp"><img src="docs/media/screenshots/home-light.webp" alt="Bookmarks home (light)" /></a><br /><sub>Bookmarks home (light)</sub></td>
+    <td width="50%"><a href="docs/media/screenshots/home-dark.webp"><img src="docs/media/screenshots/home-dark.webp" alt="Bookmarks home (dark)" /></a><br /><sub>Bookmarks home (dark)</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/theme-glass.webp"><img src="docs/media/screenshots/theme-glass.webp" alt="Liquid Glass theme" /></a><br /><sub>Liquid Glass theme</sub></td>
+    <td><a href="docs/media/screenshots/theme-ascii.webp"><img src="docs/media/screenshots/theme-ascii.webp" alt="ASCII terminal theme" /></a><br /><sub>ASCII terminal theme</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/layout-canvas.webp"><img src="docs/media/screenshots/layout-canvas.webp" alt="Infinite canvas layout" /></a><br /><sub>Infinite canvas layout</sub></td>
+    <td><a href="docs/media/screenshots/tabs.webp"><img src="docs/media/screenshots/tabs.webp" alt="Tab groups" /></a><br /><sub>Tab groups</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/stats.webp"><img src="docs/media/screenshots/stats.webp" alt="Statistics" /></a><br /><sub>Statistics</sub></td>
+    <td><a href="docs/media/screenshots/share-public.webp"><img src="docs/media/screenshots/share-public.webp" alt="Public share page" /></a><br /><sub>Public share page</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/agent-mcp.webp"><img src="docs/media/screenshots/agent-mcp.webp" alt="Agent and MCP" /></a><br /><sub>Agent and MCP</sub></td>
+    <td><a href="docs/media/screenshots/extension.webp"><img src="docs/media/screenshots/extension.webp" alt="Browser extension" /></a><br /><sub>Browser extension</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/plugins.webp"><img src="docs/media/screenshots/plugins.webp" alt="Plugin management" /></a><br /><sub>Plugin management</sub></td>
+    <td align="center"><a href="docs/media/screenshots/mobile-home.webp"><img src="docs/media/screenshots/mobile-home.webp" width="60%" alt="Mobile" /></a><br /><sub>Mobile</sub></td>
+  </tr>
+</table>
+
 ## Quick start
 
 Requires Docker Engine 24+ and Docker Compose v2.

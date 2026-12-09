@@ -32,6 +32,35 @@ MarkVault 是基于 [TMarks](https://github.com/ai-tmarks/tmarks) 改造的可�
 | 导入导出         | JSON 导入导出，兼容旧版 TMarks JSON                                              |
 | 语言             | 中英双语界面                                                                     |
 
+## 截图
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/media/screenshots/home-light.webp"><img src="docs/media/screenshots/home-light.webp" alt="书签主页（亮色）" /></a><br /><sub>书签主页（亮色）</sub></td>
+    <td width="50%"><a href="docs/media/screenshots/home-dark.webp"><img src="docs/media/screenshots/home-dark.webp" alt="书签主页（暗色）" /></a><br /><sub>书签主页（暗色）</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/theme-glass.webp"><img src="docs/media/screenshots/theme-glass.webp" alt="液态玻璃主题" /></a><br /><sub>液态玻璃主题</sub></td>
+    <td><a href="docs/media/screenshots/theme-ascii.webp"><img src="docs/media/screenshots/theme-ascii.webp" alt="ASCII 终端主题" /></a><br /><sub>ASCII 终端主题</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/layout-canvas.webp"><img src="docs/media/screenshots/layout-canvas.webp" alt="无限画布版式" /></a><br /><sub>无限画布版式</sub></td>
+    <td><a href="docs/media/screenshots/tabs.webp"><img src="docs/media/screenshots/tabs.webp" alt="标签页组" /></a><br /><sub>标签页组</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/stats.webp"><img src="docs/media/screenshots/stats.webp" alt="数据统计" /></a><br /><sub>数据统计</sub></td>
+    <td><a href="docs/media/screenshots/share-public.webp"><img src="docs/media/screenshots/share-public.webp" alt="公开分享页" /></a><br /><sub>公开分享页</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/agent-mcp.webp"><img src="docs/media/screenshots/agent-mcp.webp" alt="Agent 与 MCP" /></a><br /><sub>Agent 与 MCP</sub></td>
+    <td><a href="docs/media/screenshots/extension.webp"><img src="docs/media/screenshots/extension.webp" alt="浏览器扩展" /></a><br /><sub>浏览器扩展</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/media/screenshots/plugins.webp"><img src="docs/media/screenshots/plugins.webp" alt="插件管理" /></a><br /><sub>插件管理</sub></td>
+    <td align="center"><a href="docs/media/screenshots/mobile-home.webp"><img src="docs/media/screenshots/mobile-home.webp" width="60%" alt="手机端" /></a><br /><sub>手机端</sub></td>
+  </tr>
+</table>
+
 ## 快速开始
 
 需要 Docker Engine 24+ 与 Docker Compose v2。
