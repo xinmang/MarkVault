@@ -30,10 +30,10 @@ func (s *Server) recordAgentUsage(r *http.Request, source, kind, operation strin
 			}
 			if pluginID == "markvault.mcp-client" {
 				toolSource = "external-mcp"
-				if connections, e := s.mcpConnections(r); e == nil {
+				if connections, e := s.allMCPConnections(r); e == nil {
 					for _, c := range connections {
 						for _, tool := range c.Tools {
-							if pluginToolName("mcp:"+c.ID, str(tool["name"])) == operation {
+							if pluginToolName(mcpPrefix(c)+c.ID, str(tool["name"])) == operation {
 								connectionID = c.ID
 							}
 						}

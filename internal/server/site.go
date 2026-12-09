@@ -73,7 +73,7 @@ func validSiteImage(value string) bool {
 // 单例记录缺失时（例如已被手工删除）回退到默认值；表或迁移缺失属于异常状态，
 // 不做回退而是直接返回错误，避免把数据库故障伪装成默认配置。
 func (s *Server) siteRow(r *http.Request) (object, error) {
-	row, err := one(r, s.db, "SELECT site_name,site_description,site_logo,site_favicon,updated_at FROM site_settings WHERE id=1")
+	row, err := one(r, s.db, "SELECT site_name,site_description,site_logo,site_favicon,mcp_site_connections_enabled,updated_at FROM site_settings WHERE id=1")
 	if errors.Is(err, sql.ErrNoRows) {
 		row = defaultSite()
 		row["updated_at"] = nil
@@ -158,7 +158,19 @@ func (s *Server) siteSettingsHandler(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return err
 	}
-	return success(w, object{"site": publicSite(row), "can_edit": allowed, "defaults": defaultSite()})
+	return success(w, object{"site": publicSite(row), "can_edit": allowed, "defaults": defaultSite(), "mcp_site_connections_enabled": siteMCPEnabled(row)})
+}
+
+// siteMCPEnabled 读取全站 MCP 连接开关；单例记录缺失时视为关闭。
+// 该开关不属于品牌信息，不通过匿名的 publicSite 输出。
+func siteMCPEnabled(row object) bool {
+	switch v := row["mcp_site_connections_enabled"].(type) {
+	case int64:
+		return v == 1
+	case bool:
+		return v
+	}
+	return false
 }
 
 // updateSiteSettings 校验并保存站点设置，reset_defaults 显式恢复默认值。
@@ -207,12 +219,27 @@ func (s *Server) updateSiteSettings(w http.ResponseWriter, r *http.Request) erro
 				return problem(400, "站点图片需为 HTTP(S) 图片地址，或不超过 256 KiB 的 PNG/JPEG/GIF/WebP 上传文件")
 			}
 			fields[key] = text
+		case "mcp_site_connections_enabled":
+			b, ok := value.(bool)
+			if !ok {
+				return problem(400, "全站 MCP 连接开关必须是布尔值")
+			}
+			if b {
+				fields[key] = 1
+			} else {
+				fields[key] = 0
+			}
 		default:
 			return problem(400, "未知站点设置字段: "+key)
 		}
 	}
 	if reset {
+		// 恢复默认只重置品牌信息；同一请求里显式提交的 MCP 开关仍然生效。
+		mcp, hasMCP := fields["mcp_site_connections_enabled"]
 		fields = defaultSite()
+		if hasMCP {
+			fields["mcp_site_connections_enabled"] = mcp
+		}
 	} else if len(fields) == 0 {
 		return problem(400, "没有可更新的站点设置")
 	}
