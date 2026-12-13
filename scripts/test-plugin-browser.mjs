@@ -3,6 +3,10 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
+import { testBuiltinViews } from './test-builtin-views-browser.mjs'
+import { testBuiltinPanels } from './test-builtin-panels-browser.mjs'
+import { testBuiltinVisuals } from './test-builtin-visuals-browser.mjs'
+import { testCommunityVisuals } from './test-community-visuals-browser.mjs'
 const modulePath = process.env.MARKVAULT_PLAYWRIGHT_MODULE
 const databasePath = process.env.MARKVAULT_E2E_DATABASE
 const base = process.env.MARKVAULT_E2E_URL
@@ -23,7 +27,7 @@ db.prepare("UPDATE users SET role='admin' WHERE id=?").run(login.user.id)
 db.close()
 const browser = await chromium.launch({ ...(process.env.MARKVAULT_BROWSER_CHANNEL ? { channel: process.env.MARKVAULT_BROWSER_CHANNEL } : {}), headless: true })
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' })
-const page = await context.newPage()
+let page = await context.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 await context.addInitScript(({ login }) => {
@@ -49,8 +53,17 @@ try {
   for (let i = 0; i < await checkboxes.count(); i++) await checkboxes.nth(i).check()
   await page.getByRole('button', { name: '授权并启用', exact: true }).click()
   const frame = page.frameLocator('iframe[title="插件便笺 / Plugin notes"]')
+  // 滚动后确认鼠标已进入子页面，避免点击落在外层 iframe 上。保存操作只执行一次。
+  await frame.owner().scrollIntoViewIfNeeded()
   await frame.getByRole('textbox').fill('沙盒隔离验证')
-  await frame.getByRole('button', { name: '保存 / Save' }).click()
+  const save = frame.getByRole('button', { name: '保存 / Save' })
+  const hoverDeadline = Date.now() + 5000
+  do {
+    await save.hover()
+    if (await save.evaluate(button => button.matches(':hover'))) break
+    if (Date.now() >= hoverDeadline) throw new Error('鼠标未能移入便笺的保存按钮')
+  } while (true)
+  await save.click()
   await frame.getByRole('status').filter({ hasText: '已保存' }).waitFor()
   const child = page.frames().find(f => f !== page.mainFrame())
   if (!await child.evaluate(() => { try { void parent.document.body; return false } catch { return true } })) throw new Error('iframe 获得父页 DOM')
@@ -83,6 +96,13 @@ try {
   }
   if (restored !== '沙盒隔离验证') throw new Error('刷新后便笺内容未恢复，当前值：' + JSON.stringify(restored))
   if (forged()) throw new Error('父页伪造的消息触发了插件 RPC')
+  // 运行页应使用贡献入口，而不是再次渲染插件管理表单。
+  await page.locator('a[href="/p/examples.notes/notes"]').click()
+  await page.getByRole('heading', { name: '便笺', exact: true }).waitFor()
+  await frame.getByRole('textbox').waitFor()
+  if (await page.locator('.plugin-editor-grid').count()) throw new Error('运行页不应展示配置编辑器')
+  await page.getByRole('link', { name: '返回插件详情', exact: true }).click()
+  await frame.getByRole('textbox').waitFor()
   await page.getByRole('button', { name: '停用', exact: true }).click()
   await page.locator('iframe').waitFor({ state: 'detached' })
   await page.goto(base + '/plugins?safe=1')
@@ -91,6 +111,13 @@ try {
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('移动端横向溢出')
   if (errors.length) throw new Error(errors.join('\n'))
   console.log('通过：市场安装、授权、iframe SDK、父页 DOM 隔离、消息伪造、刷新恢复、停用、安全模式和移动端布局')
+
+  // 首个账号创建后站点会关闭注册。复用一次性账号，各组测试分别在新页面中进行。
+  for (const run of [testBuiltinViews, testBuiltinPanels, testBuiltinVisuals, testCommunityVisuals]) {
+    await page.close()
+    page = await context.newPage()
+    await run(page, base, (path, body, method) => api(path, body, login.access_token, method))
+  }
 } catch (error) {
   // 失败时附带页面上的提示和目录卡片的状态，便于从 CI 日志判断原因
   const state = await page.evaluate(() => ({ path: location.pathname, alerts: [...document.querySelectorAll('[role="alert"]')].map(element => element.textContent), cards: [...document.querySelectorAll('article')].map(element => element.textContent.slice(0, 80)) })).catch(() => null)
