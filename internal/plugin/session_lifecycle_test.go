@@ -2,9 +2,14 @@ package plugin
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"markvault/internal/database"
 )
 
 func TestSessionPeriodicTask(t *testing.T) {
@@ -165,5 +170,98 @@ func TestSessionTaskDeadline(t *testing.T) {
 		}
 	case <-time.After(36 * time.Second):
 		t.Fatal("死循环任务未按时终止")
+	}
+}
+
+func TestInvalidPageUpgradeKeepsCurrentVersion(t *testing.T) {
+	db, err := database.Open(t.Context(), filepath.Join(t.TempDir(), "assets.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = database.Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	store := &Store{DB: db}
+	current := pagePackage(t, `<h1>可用版本</h1>`, nil)
+	if err = store.Install(t.Context(), "admin", current, "offline"); err != nil {
+		t.Fatal(err)
+	}
+	next := current.Manifest
+	next.Version, next.Server, next.Lifecycle = "1.1.0", "server.js", LifecycleHooks{"upgrade"}
+	candidate, err := ReadPackage(packageBytes(t, next, map[string]string{
+		pageEntry: `<script src="missing.js"></script>`, next.Server: `export function upgrade(){}`,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 即使没有脚本运行时，也应先报告页面资源错误。
+	if err = store.Install(t.Context(), "admin", candidate, "offline"); err == nil || !strings.Contains(err.Error(), "missing.js") {
+		t.Fatal("未在生命周期回调之前拒绝页面资源缺失的升级", err)
+	}
+	state, err := store.Get(t.Context(), "admin", next.ID)
+	if err != nil || state.Manifest.Version != current.Manifest.Version || state.Previous != "" || state.Digest != current.Digest {
+		t.Fatal("错误资源影响了当前版本", err)
+	}
+	if _, err := store.Archive(t.Context(), next.ID, next.Version); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("预检失败后不应写入候选版本", err)
+	}
+}
+
+func TestHookCancellation(t *testing.T) {
+	r := runtimeForTest(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 350*time.Millisecond)
+	defer cancel()
+	_, err := r.CallWithTimeout(ctx, "admin", "example.test", `export function upgrade(){while(true){}}`, "__upgrade", nil, nil, startupTimeout)
+	if err == nil || ctx.Err() == nil || len(r.slots) != 0 {
+		t.Fatal("升级超时未回收", err)
+	}
+}
+
+// 在真实预检占用进程槽时改动代次，同时验证预检期间 SQLite 的唯一连接可用。
+func TestHookConcurrentInstall(t *testing.T) {
+	r := runtimeForTest(t)
+	db, err := database.Open(t.Context(), filepath.Join(t.TempDir(), "lifecycle.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = database.Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	store := &Store{DB: db, RuntimeAvailable: true}
+	m := sampleManifest()
+	p, err := ReadPackage(packageBytes(t, m, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Install(t.Context(), "admin", p, "offline"); err != nil {
+		t.Fatal(err)
+	}
+	m.Server = "server.js"
+	m.Lifecycle = []string{"upgrade"}
+	m.Version = "1.1.0"
+	p, err = ReadPackage(packageBytes(t, m, map[string]string{m.Server: `export async function upgrade(){await new Promise(resolve=>setTimeout(resolve,1000))}`}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan error, 1)
+	go func() { result <- store.InstallWithRuntime(t.Context(), "admin", p, "offline", r) }()
+	deadline := time.Now().Add(3 * time.Second)
+	for len(r.slots) == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if len(r.slots) == 0 {
+		t.Fatal("预检未启动")
+	}
+	if err = store.Admin(t.Context(), "admin", m.ID, "disable"); err != nil {
+		t.Fatal(err)
+	}
+	if err = <-result; !errors.Is(err, ErrStateChanged) {
+		t.Fatal("并发变更未阻止基于过期代次的升级", err)
+	}
+	st, err := store.Get(t.Context(), "admin", m.ID)
+	if err != nil || st.Manifest.Version != "1.0.0" || !st.Disabled {
+		t.Fatal("并发禁用状态丢失", err)
 	}
 }

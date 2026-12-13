@@ -41,8 +41,14 @@ func (s *Server) pluginCredentials(w http.ResponseWriter, r *http.Request) error
 	if input.Name == "" || len(input.Name) > 100 {
 		return problem(400, "凭据名称无效")
 	}
+	// 仅递增当前插件代次，避免以旧配置覆盖用户刚保存的设置或切换互斥成员。
+	tx, err := s.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	if input.Secret == "" {
-		_, err = s.db.ExecContext(r.Context(), "DELETE FROM plugin_credentials WHERE user_id=? AND plugin_id=? AND name=?", userID(r), st.Manifest.ID, input.Name)
+		_, err = tx.ExecContext(r.Context(), "DELETE FROM plugin_credentials WHERE user_id=? AND plugin_id=? AND name=?", userID(r), st.Manifest.ID, input.Name)
 	} else {
 		target, parseErr := url.Parse(input.Target)
 		if parseErr != nil || pluginTarget(target) != nil || target.Path != "" || target.RawQuery != "" || strings.ContainsAny(input.Secret, "\r\n") || len(input.Secret) > 8192 {
@@ -52,12 +58,21 @@ func (s *Server) pluginCredentials(w http.ResponseWriter, r *http.Request) error
 		if e != nil {
 			return e
 		}
-		_, err = s.db.ExecContext(r.Context(), `INSERT INTO plugin_credentials(user_id,plugin_id,name,target,ciphertext) VALUES(?,?,?,?,?) ON CONFLICT(user_id,plugin_id,name) DO UPDATE SET target=excluded.target,ciphertext=excluded.ciphertext`, userID(r), st.Manifest.ID, input.Name, input.Target, cipher)
+		_, err = tx.ExecContext(r.Context(), `INSERT INTO plugin_credentials(user_id,plugin_id,name,target,ciphertext) VALUES(?,?,?,?,?) ON CONFLICT(user_id,plugin_id,name) DO UPDATE SET target=excluded.target,ciphertext=excluded.ciphertext`, userID(r), st.Manifest.ID, input.Name, input.Target, cipher)
 	}
 	if err != nil {
 		return err
 	}
-	if err = s.plugins.Save(r.Context(), userID(r), st.Manifest.ID, st.Enabled, st.Config, st.Grants); err != nil {
+	if _, err = tx.ExecContext(r.Context(), `INSERT INTO plugin_users(user_id,plugin_id) VALUES(?,?) ON CONFLICT(user_id,plugin_id) DO UPDATE SET generation=plugin_users.generation+1`, userID(r), st.Manifest.ID); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(r.Context(), "INSERT INTO plugin_audit(user_id,plugin_id,operation) VALUES(?,?,'configure')", userID(r), st.Manifest.ID); err != nil {
+		return err
+	}
+	if err = plugin.InvalidateActions(r.Context(), tx, userID(r), st.Manifest.ID); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
 		return err
 	}
 	s.stopPlugins(userID(r), st.Manifest.ID)
@@ -253,7 +268,7 @@ func (s *Server) pluginExpose(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	if _, err = tx.ExecContext(r.Context(), "DELETE FROM plugin_tool_confirmations WHERE user_id=? AND plugin_id=?", userID(r), st.Manifest.ID); err != nil {
+	if err = plugin.InvalidateActions(r.Context(), tx, userID(r), st.Manifest.ID); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {

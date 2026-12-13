@@ -86,10 +86,16 @@ func (s *Server) updatePreferences(w http.ResponseWriter, r *http.Request) error
 			}
 		}
 	}
+	var changedPlugins []string
 	err := transaction(r.Context(), s.db, func(tx *sql.Tx) error {
 		row, err := one(r, tx, "SELECT * FROM user_preferences WHERE user_id=?", userID(r))
 		if err != nil {
 			return err
+		}
+		for id, column := range s.plugins.Policy.Preferences {
+			if v, ok := body[column]; ok && boolean(row[column]) != boolean(v) {
+				changedPlugins = append(changedPlugins, id)
+			}
 		}
 		for k, v := range body {
 			row[k] = v
@@ -103,6 +109,9 @@ func (s *Server) updatePreferences(w http.ResponseWriter, r *http.Request) error
 	})
 	if err != nil {
 		return err
+	}
+	for _, id := range changedPlugins {
+		s.stopPlugins(userID(r), id)
 	}
 	return s.preferences(w, r)
 }

@@ -96,6 +96,7 @@
     "running": "Running",
     "disabled": "Disabled",
     "waiting": "Waiting for dependencies",
+    "idle": "Ready on demand",
     "pending-authorization": "Authorization required",
     "unavailable": "Runtime unavailable",
     "failed": "Failed"

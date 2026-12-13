@@ -67,6 +67,7 @@ func New(db *sql.DB, cfg config.Config, logger *slog.Logger, bundle plugin.Bundl
 	s.pluginRuntime = plugin.NewRuntime(cfg.DenoPath)
 	s.imageClient = s.mcpHTTPClient
 	s.plugins = &plugin.Store{DB: db, Builtins: bundle.Manifests, RuntimeAvailable: s.pluginRuntime.Available()}
+	s.plugins.ValidateConfig = func(value, schema object) error { return validateSchema(value, schema, "config") }
 	s.plugins.OfficialDigests = map[string]bool{}
 	s.plugins.Policy = bundle.Policy
 	for _, p := range bundle.Samples {

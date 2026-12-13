@@ -57,7 +57,7 @@ function StatusBadge({ plugin, className = '' }: { plugin: PluginState; classNam
   return (
     <span className={'plugins-status ' + className} data-status={plugin.status}>
       <span className="plugins-status__dot" aria-hidden="true" />
-      {t('status.' + plugin.status)}
+      {t('status.' + (plugin.runtimeStatus ?? plugin.status))}
     </span>
   )
 }
@@ -461,9 +461,7 @@ function PluginEditor({ plugin }: { plugin: PluginState }) {
           <button
             disabled={busy || !plugin.enabled}
             className="btn btn-secondary"
-            onClick={() =>
-              void run(() => pluginAPI.save(plugin, false, plugin.config, plugin.grants))
-            }
+            onClick={() => void run(() => pluginAPI.disable(plugin))}
           >
             {t('disable')}
           </button>

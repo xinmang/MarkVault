@@ -122,7 +122,7 @@ func (s *Server) pluginCatalogInstall(w http.ResponseWriter, r *http.Request) er
 		if p.Manifest.ID != input.ID || p.Manifest.Version != input.Version || p.Digest != input.Digest {
 			return problem(400, "目录身份或摘要不匹配")
 		}
-		if err := s.plugins.Install(r.Context(), userID(r), p, source, func(v, schema map[string]any) error { return validateSchema(v, schema, "config") }); err != nil {
+		if err := s.plugins.InstallWithRuntime(r.Context(), userID(r), p, source, s.pluginRuntime); err != nil {
 			return problem(400, err.Error())
 		}
 		s.stopPlugins("", p.Manifest.ID)

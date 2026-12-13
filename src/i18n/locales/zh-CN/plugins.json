@@ -95,6 +95,7 @@
     "running": "运行中",
     "disabled": "已停用",
     "waiting": "等待依赖",
+    "idle": "就绪，按需启动",
     "pending-authorization": "等待重新授权",
     "unavailable": "运行时不可用",
     "failed": "启动失败"

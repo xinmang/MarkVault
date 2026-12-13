@@ -66,6 +66,7 @@ func (s *Server) pluginList(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	s.pluginRuntimeStates(userID(r), list)
 	return success(w, object{"plugins": list, "admin": admin, "apiVersion": plugin.APIVersion, "runtimeAvailable": s.plugins.RuntimeAvailable, "defaultBookmarkImage": s.defaultImageURL(r, list)})
 }
 func (s *Server) pluginDetail(w http.ResponseWriter, r *http.Request) error {
@@ -76,24 +77,28 @@ func (s *Server) pluginDetail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return success(w, st)
+	detail := []plugin.State{st}
+	s.pluginRuntimeStates(userID(r), detail)
+	return success(w, detail[0])
 }
 func (s *Server) pluginSave(w http.ResponseWriter, r *http.Request) error {
 	if err := jwtOnly(r); err != nil {
 		return err
 	}
 	var input struct {
-		Enabled bool     `json:"enabled"`
-		Config  object   `json:"config"`
-		Grants  []string `json:"grants"`
+		Enabled  bool     `json:"enabled"`
+		Revision string   `json:"revision"`
+		Config   object   `json:"config"`
+		Grants   []string `json:"grants"`
 	}
 	if err := decode(w, r, &input); err != nil {
 		return err
 	}
-	if input.Config == nil {
+	disableOnly := !input.Enabled && input.Config == nil && input.Grants == nil
+	if !disableOnly && input.Config == nil {
 		input.Config = object{}
 	}
-	if input.Grants == nil {
+	if !disableOnly && input.Grants == nil {
 		input.Grants = []string{}
 	}
 	if len(mustJSON(input.Config)) > 64<<10 {
@@ -103,7 +108,10 @@ func (s *Server) pluginSave(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if st.Manifest.Settings != nil {
+	if input.Revision != "" && input.Revision != st.Revision {
+		return problem(409, plugin.ErrStateChanged.Error())
+	}
+	if !disableOnly && st.Manifest.Settings != nil {
 		if err = validateSchema(input.Config, st.Manifest.Settings, "config"); err != nil {
 			return err
 		}
@@ -132,10 +140,16 @@ func (s *Server) pluginSave(w http.ResponseWriter, r *http.Request) error {
 			return problem(400, "模型供应商不存在")
 		}
 	}
-	if err = s.plugins.Save(r.Context(), userID(r), pluginID(r), input.Enabled, input.Config, input.Grants); err != nil {
+	changed, err := s.plugins.Save(r.Context(), userID(r), pluginID(r), input.Enabled, input.Config, input.Grants, st.Revision)
+	if err != nil {
+		if errors.Is(err, plugin.ErrStateChanged) {
+			return problem(409, err.Error())
+		}
 		return problem(400, err.Error())
 	}
-	s.stopPlugins(userID(r), pluginID(r))
+	for _, id := range changed {
+		s.stopPlugins(userID(r), id)
+	}
 	return s.pluginDetail(w, r)
 }
 func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
@@ -179,7 +193,7 @@ func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return problem(400, err.Error())
 	}
-	err = s.plugins.Install(r.Context(), userID(r), p, source, func(value, schema map[string]any) error { return validateSchema(value, schema, "config") })
+	err = s.plugins.InstallWithRuntime(r.Context(), userID(r), p, source, s.pluginRuntime)
 	if err != nil {
 		return problem(400, err.Error())
 	}
@@ -219,12 +233,15 @@ func (s *Server) pluginClearData(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 		}
-		for _, table := range []string{"plugin_storage", "plugin_credentials", "plugin_config_snapshots", "plugin_tool_confirmations"} {
+		for _, table := range []string{"plugin_storage", "plugin_credentials", "plugin_config_snapshots"} {
 			if _, err := tx.ExecContext(r.Context(), "DELETE FROM "+table+" WHERE user_id=? AND plugin_id=?", userID(r), pluginID(r)); err != nil {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(r.Context(), "UPDATE plugin_users SET config='{}',grants='[]',exposed_tools='[]',generation=generation+1 WHERE user_id=? AND plugin_id=?", userID(r), pluginID(r))
+		if err := plugin.InvalidateActions(r.Context(), tx, userID(r), pluginID(r)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(r.Context(), "UPDATE plugin_users SET config='{}',grants='[]',exposed_tools='[]',last_error='',generation=generation+1 WHERE user_id=? AND plugin_id=?", userID(r), pluginID(r))
 		return err
 	})
 	if err != nil {
@@ -354,6 +371,9 @@ func (s *Server) pluginBroker(r *http.Request, st plugin.State, confirmed bool) 
 				return nil, problem(400, "存储值超过 64 KiB")
 			}
 			err = transaction(ctx, s.db, func(tx *sql.Tx) error {
+				if err := s.plugins.CheckRevision(ctx, tx, userID(r), st.Manifest.ID, st.Revision); err != nil {
+					return err
+				}
 				var total int
 				if err := tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(length(CAST(value AS BLOB))),0) FROM plugin_storage WHERE user_id=? AND plugin_id=? AND key<>?", userID(r), st.Manifest.ID, key).Scan(&total); err != nil {
 					return err

@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 )
 
 type State struct {
+	RuntimeStatus   string         `json:"runtimeStatus,omitempty"`
 	LastError       string         `json:"lastError,omitempty"`
 	Manifest        Manifest       `json:"manifest"`
 	Origin          string         `json:"origin"`
@@ -31,6 +33,7 @@ type Store struct {
 	RuntimeAvailable bool
 	OfficialDigests  map[string]bool
 	Policy           Policy
+	ValidateConfig   func(map[string]any, map[string]any) error
 }
 
 // Policy 由装配方（plugins 包）提供，宿主不内置任何具体插件的名单。
@@ -66,21 +69,30 @@ func (p Policy) ExclusivePreferences(column string) []string {
 	return others
 }
 
+type stateReader interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
 func (s *Store) List(ctx context.Context, user string) ([]State, error) {
+	return s.list(ctx, s.DB, user)
+}
+
+func (s *Store) list(ctx context.Context, db stateReader, user string) ([]State, error) {
 	states := map[string]*State{}
 	for id, m := range s.Builtins {
-		states[id] = &State{Manifest: m, Origin: "builtin", Enabled: !s.Policy.DefaultDisabled[id], Status: "running", Config: map[string]any{}, Grants: []string{}, Revision: m.Version + ":1:1"}
+		states[id] = &State{Manifest: m, Origin: "builtin", Enabled: !s.Policy.DefaultDisabled[id], Status: "running", Config: map[string]any{}, Grants: []string{}, Revision: m.Version + ":0:0"}
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT i.plugin_id,i.version,COALESCE(i.previous_version,''),i.disabled,i.generation,v.manifest,v.digest FROM plugin_installations i LEFT JOIN plugin_versions v ON v.plugin_id=i.plugin_id AND v.version=i.version`)
+	rows, err := db.QueryContext(ctx, `SELECT i.plugin_id,i.version,COALESCE(i.previous_version,''),i.disabled,i.generation,v.manifest,v.digest,COALESCE(v.source,'') FROM plugin_installations i LEFT JOIN plugin_versions v ON v.plugin_id=i.plugin_id AND v.version=i.version`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
-		var id, ver, previous string
+		var id, ver, previous, source string
 		var disabled bool
 		var gen int
 		var raw, digest sql.NullString
-		if err = rows.Scan(&id, &ver, &previous, &disabled, &gen, &raw, &digest); err != nil {
+		if err = rows.Scan(&id, &ver, &previous, &disabled, &gen, &raw, &digest, &source); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -99,14 +111,14 @@ func (s *Store) List(ctx context.Context, user string) ([]State, error) {
 		if st.Origin != "builtin" && s.OfficialDigests[st.Digest] {
 			st.Origin = "official"
 		}
-		st.Revision = fmt.Sprintf("%s:%d:1", ver, gen)
+		st.Revision = fmt.Sprintf("%s:%d:0", ver, gen)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
 	}
-	rows, err = s.DB.QueryContext(ctx, "SELECT plugin_id,enabled,config,grants,generation,last_error FROM plugin_users WHERE user_id=?", user)
+	rows, err = db.QueryContext(ctx, "SELECT plugin_id,enabled,config,grants,generation,last_error FROM plugin_users WHERE user_id=?", user)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +141,7 @@ func (s *Store) List(ctx context.Context, user string) ([]State, error) {
 				st.Grants = []string{}
 				st.Enabled = false
 			}
-			st.Revision = strings.TrimSuffix(st.Revision, ":1") + fmt.Sprintf(":%d", generation)
+			st.Revision = strings.TrimSuffix(st.Revision, ":0") + fmt.Sprintf(":%d", generation)
 		}
 	}
 	err = rows.Err()
@@ -137,21 +149,49 @@ func (s *Store) List(ctx context.Context, user string) ([]State, error) {
 	if err != nil {
 		return nil, err
 	}
-	var resolve func(string, map[string]bool) bool
-	for id, column := range s.Policy.Preferences {
-		var enabled bool
-		if e := s.DB.QueryRowContext(ctx, "SELECT "+column+" FROM user_preferences WHERE user_id=?", user).Scan(&enabled); e != nil {
-			return nil, e
+	// 一次读取全部绑定偏好；列名只来自启动时注册的内置策略。
+	if len(s.Policy.Preferences) > 0 {
+		ids := make([]string, 0, len(s.Policy.Preferences))
+		for id := range s.Policy.Preferences {
+			ids = append(ids, id)
 		}
-		if st := states[id]; st != nil {
-			st.Enabled = enabled
-			st.PreferenceBound = true
+		sort.Strings(ids)
+		columns := make([]string, len(ids))
+		values := make([]bool, len(ids))
+		dest := make([]any, len(ids))
+		for i, id := range ids {
+			columns[i] = s.Policy.Preferences[id]
+			dest[i] = &values[i]
+		}
+		if err := db.QueryRowContext(ctx, "SELECT "+strings.Join(columns, ",")+" FROM user_preferences WHERE user_id=?", user).Scan(dest...); err != nil {
+			return nil, err
+		}
+		for i, id := range ids {
+			if st := states[id]; st != nil {
+				st.Enabled = values[i]
+				st.PreferenceBound = true
+				st.Revision += fmt.Sprintf(":%t", st.Enabled)
+			}
 		}
 	}
-	resolve = func(id string, visiting map[string]bool) bool {
+	resolved := map[string]bool{}
+	visiting := map[string]bool{}
+	var resolve func(string) bool
+	resolve = func(id string) bool {
 		st := states[id]
 		if st == nil {
 			return false
+		}
+		if resolved[id] {
+			return st.Status == "running"
+		}
+		if visiting[id] {
+			return false
+		}
+		visiting[id] = true
+		defer func() { delete(visiting, id); resolved[id] = true }()
+		if st.Origin != "builtin" {
+			st.Grants = declaredGrants(st.Grants, st.Manifest.Permissions)
 		}
 		st.Status = "disabled"
 		st.Reason = ""
@@ -165,20 +205,24 @@ func (s *Store) List(ctx context.Context, user string) ([]State, error) {
 				return false
 			}
 		}
-		if visiting[id] {
-			st.Status = "waiting"
-			st.Reason = "依赖循环"
-			return false
-		}
-		visiting[id] = true
-		defer delete(visiting, id)
-		for dep, version := range st.Manifest.Dependencies {
-			d := states[dep]
-			if d == nil || d.Manifest.Version != version || !resolve(dep, visiting) {
-				st.Status = "waiting"
-				st.Reason = "依赖不可用: " + dep
-				return false
+		if len(st.Manifest.Dependencies) > 0 {
+			deps := make([]string, 0, len(st.Manifest.Dependencies))
+			for dep := range st.Manifest.Dependencies {
+				deps = append(deps, dep)
 			}
+			sort.Strings(deps)
+			// 依赖的配置或版本变化也应使使用者的旧调用与待确认操作失效。
+			digest := sha256.New()
+			for _, dep := range deps {
+				d := states[dep]
+				if d == nil || d.Manifest.Version != st.Manifest.Dependencies[dep] || !resolve(dep) {
+					st.Status = "waiting"
+					st.Reason = "依赖不可用: " + dep
+					return false
+				}
+				fmt.Fprintf(digest, "%s=%s;", dep, d.Revision)
+			}
+			st.Revision += fmt.Sprintf(":%x", digest.Sum(nil)[:16])
 		}
 		if st.Manifest.Server != "" && !s.RuntimeAvailable {
 			st.Status = "unavailable"
@@ -195,13 +239,16 @@ func (s *Store) List(ctx context.Context, user string) ([]State, error) {
 	}
 	sort.Strings(keys)
 	for _, id := range keys {
-		resolve(id, map[string]bool{})
+		resolve(id)
 		result = append(result, *states[id])
 	}
 	return result, nil
 }
 func (s *Store) Get(ctx context.Context, user, id string) (State, error) {
-	list, err := s.List(ctx, user)
+	return s.get(ctx, s.DB, user, id)
+}
+func (s *Store) get(ctx context.Context, db stateReader, user, id string) (State, error) {
+	list, err := s.list(ctx, db, user)
 	if err != nil {
 		return State{}, err
 	}
@@ -212,233 +259,203 @@ func (s *Store) Get(ctx context.Context, user, id string) (State, error) {
 	}
 	return State{}, sql.ErrNoRows
 }
-func (s *Store) Save(ctx context.Context, user, id string, enabled bool, config map[string]any, grants []string) error {
-	st, err := s.Get(ctx, user, id)
+
+var ErrStateChanged = errors.New("插件状态已变化，请刷新后重试")
+
+// 保存和校验使用同一个事务，避免版本切换或其他页面的保存被旧草稿覆盖。
+func (s *Store) Save(ctx context.Context, user, id string, enabled bool, config map[string]any, grants []string, expected string) ([]string, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	defer tx.Rollback()
+	states, err := s.list(ctx, tx, user)
+	if err != nil {
+		return nil, err
+	}
+	var st State
+	for _, state := range states {
+		if state.Manifest.ID == id {
+			st = state
+			break
+		}
+	}
+	if st.Manifest.ID == "" || st.Revision != expected {
+		return nil, ErrStateChanged
+	}
+	// 仅切换到停用时保留现有数据，不要求重新提交或校验旧配置。
+	if !enabled && config == nil && grants == nil {
+		config, grants = st.Config, st.Grants
 	}
 	for _, p := range grants {
 		if !Has(st.Manifest.Permissions, p) {
-			return errors.New("不能授予未声明权限")
+			return nil, errors.New("不能授予未声明权限")
 		}
 	}
 	if enabled && st.Origin != "builtin" {
 		for _, p := range st.Manifest.Permissions {
 			if !Has(grants, p) {
-				return errors.New("必须明确授予插件所需权限")
+				return nil, errors.New("必须明确授予插件所需权限")
 			}
 		}
 	}
 	cfg, _ := json.Marshal(config)
 	grant, _ := json.Marshal(grants)
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
 	if column := s.Policy.Preferences[id]; column != "" {
 		if _, err = tx.ExecContext(ctx, "UPDATE user_preferences SET "+column+"=?,updated_at=datetime('now') WHERE user_id=?", enabled, user); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	// 互斥组：启用一个成员时停用同组的其他成员，兜底成员保持原状。
-	if group := s.Policy.Exclusive[id]; enabled && group != "" {
-		others := []string{}
-		for other, otherGroup := range s.Policy.Exclusive {
-			if other != id && otherGroup == group && !s.Policy.Fallback[other] {
-				others = append(others, other)
+	// 复用事务中的清单快照，只处理原来开启的互斥成员。
+	changed := []string{id}
+	if enabled {
+		for _, other := range states {
+			if !other.Enabled || !s.conflicts(st, other) {
+				continue
 			}
-		}
-		sort.Strings(others)
-		for _, other := range others {
-			if column := s.Policy.Preferences[other]; column != "" {
+			otherID := other.Manifest.ID
+			if column := s.Policy.Preferences[otherID]; column != "" {
 				_, err = tx.ExecContext(ctx, "UPDATE user_preferences SET "+column+"=0,updated_at=datetime('now') WHERE user_id=?", user)
 			} else {
-				_, err = tx.ExecContext(ctx, `INSERT INTO plugin_users(user_id,plugin_id,enabled,config,grants) VALUES(?,?,0,'{}','[]') ON CONFLICT(user_id,plugin_id) DO UPDATE SET enabled=0,generation=plugin_users.generation+1`, user, other)
+				_, err = tx.ExecContext(ctx, `INSERT INTO plugin_users(user_id,plugin_id,enabled) VALUES(?,?,0) ON CONFLICT(user_id,plugin_id) DO UPDATE SET enabled=0,generation=plugin_users.generation+1`, user, otherID)
 			}
 			if err != nil {
-				return err
+				return nil, err
 			}
+			changed = append(changed, otherID)
 		}
 	}
-	if enabled {
-		for _, contribution := range st.Manifest.Contributes {
-			if contribution.Kind != "theme" && contribution.Kind != "background" {
-				continue
-			}
-			if st.Origin == "builtin" {
-				continue
-			}
-			states, e := tx.QueryContext(ctx, "SELECT v.manifest FROM plugin_installations i JOIN plugin_versions v ON v.plugin_id=i.plugin_id AND v.version=i.version WHERE i.plugin_id<>?", id)
-			if e != nil {
-				return e
-			}
-			conflicts := []string{}
-			for states.Next() {
-				var raw string
-				if e = states.Scan(&raw); e != nil {
-					states.Close()
-					return e
-				}
-				var other Manifest
-				if json.Unmarshal([]byte(raw), &other) != nil {
-					continue
-				}
-				for _, c := range other.Contributes {
-					if c.Kind == contribution.Kind {
-						conflicts = append(conflicts, other.ID)
-						break
-					}
-				}
-			}
-			e = states.Err()
-			states.Close()
-			if e != nil {
-				return e
-			}
-			for _, other := range conflicts {
-				if _, e = tx.ExecContext(ctx, "UPDATE plugin_users SET enabled=0,generation=generation+1 WHERE user_id=? AND plugin_id=?", user, other); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO plugin_users(user_id,plugin_id,enabled,config,grants) VALUES(?,?,?,?,?) ON CONFLICT(user_id,plugin_id) DO UPDATE SET enabled=excluded.enabled,config=excluded.config,grants=excluded.grants,generation=plugin_users.generation+1`, user, id, enabled, string(cfg), string(grant))
+	_, err = tx.ExecContext(ctx, `INSERT INTO plugin_users(user_id,plugin_id,enabled,config,grants) VALUES(?,?,?,?,?) ON CONFLICT(user_id,plugin_id) DO UPDATE SET enabled=excluded.enabled,config=excluded.config,grants=excluded.grants,last_error='',generation=plugin_users.generation+1`, user, id, enabled, string(cfg), string(grant))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	// 任意配置、授权或启停变化均使待确认操作失效。
-	if _, err = tx.ExecContext(ctx, "DELETE FROM plugin_tool_confirmations WHERE user_id=? AND plugin_id=?", user, id); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM agent_pending_actions WHERE user_id=?", user); err != nil {
-		return err
+	for _, changedID := range changed {
+		if err = InvalidateActions(ctx, tx, user, changedID); err != nil {
+			return nil, err
+		}
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO plugin_audit(user_id,plugin_id,operation) VALUES(?,?,'configure')", user, id); err != nil {
-		return err
+		return nil, err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return changed, nil
 }
-func (s *Store) Install(ctx context.Context, user string, p *Package, source string, validate func(map[string]any, map[string]any) error) error {
-	if err := p.ValidatePageAssets(); err != nil {
-		return err
+
+func (s *Store) conflicts(current, other State) bool {
+	id, peer := current.Manifest.ID, other.Manifest.ID
+	if id == peer || (current.Origin == "builtin") != (other.Origin == "builtin") {
+		return false
 	}
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return err
+	if current.Origin == "builtin" {
+		group := s.Policy.Exclusive[id]
+		return group != "" && group == s.Policy.Exclusive[peer] && !s.Policy.Fallback[peer]
 	}
-	defer tx.Rollback()
-	graph := map[string]Manifest{}
-	for id, m := range s.Builtins {
-		graph[id] = m
-	}
-	installed, e := tx.QueryContext(ctx, "SELECT v.manifest FROM plugin_installations i JOIN plugin_versions v ON v.plugin_id=i.plugin_id AND v.version=i.version")
-	if e != nil {
-		return e
-	}
-	for installed.Next() {
-		var raw string
-		if e = installed.Scan(&raw); e != nil {
-			installed.Close()
-			return e
+	for _, c := range current.Manifest.Contributes {
+		if c.Kind != "theme" && c.Kind != "background" {
+			continue
 		}
-		var m Manifest
-		if json.Unmarshal([]byte(raw), &m) == nil {
-			graph[m.ID] = m
-		}
-	}
-	e = installed.Err()
-	installed.Close()
-	if e != nil {
-		return e
-	}
-	graph[p.Manifest.ID] = p.Manifest
-	// 缺失依赖允许安装后等待，但已安装依赖的环必须在切换版本前拒绝。
-	visiting := map[string]bool{}
-	visited := map[string]bool{}
-	var cycle func(string) bool
-	cycle = func(id string) bool {
-		if visiting[id] {
-			return true
-		}
-		if visited[id] {
-			return false
-		}
-		visiting[id] = true
-		for dep := range graph[id].Dependencies {
-			if _, ok := graph[dep]; ok && cycle(dep) {
+		for _, otherContribution := range other.Manifest.Contributes {
+			if otherContribution.Kind == c.Kind {
 				return true
 			}
 		}
-		delete(visiting, id)
-		visited[id] = true
-		return false
 	}
-	for id := range graph {
-		if cycle(id) {
-			return errors.New("插件依赖存在循环")
-		}
-	}
-	var old string
-	err = tx.QueryRowContext(ctx, "SELECT version FROM plugin_installations WHERE plugin_id=?", p.Manifest.ID).Scan(&old)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	return false
+}
+
+// CheckRevision 在存储写事务内再次确认代次，避免已撤权的后台写入跨过版本切换。
+func (s *Store) CheckRevision(ctx context.Context, tx *sql.Tx, user, id, revision string) error {
+	st, err := s.get(ctx, tx, user, id)
+	if err != nil {
 		return err
 	}
-	if old == p.Manifest.Version {
-		return errors.New("版本已安装；发布更新必须使用新版本")
+	if st.Status != "running" || st.Revision != revision {
+		return ErrStateChanged
+	}
+	return nil
+}
+
+type installBase struct {
+	version    string
+	generation int64
+}
+
+func installation(ctx context.Context, db stateReader, p *Package) (installBase, error) {
+	var base installBase
+	err := db.QueryRowContext(ctx, "SELECT version,generation FROM plugin_installations WHERE plugin_id=?", p.Manifest.ID).Scan(&base.version, &base.generation)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return base, err
+	}
+	if base.version == p.Manifest.Version {
+		return base, errors.New("版本已安装；发布更新必须使用新版本")
 	}
 	var existing string
-	err = tx.QueryRowContext(ctx, "SELECT digest FROM plugin_versions WHERE plugin_id=? AND version=?", p.Manifest.ID, p.Manifest.Version).Scan(&existing)
+	err = db.QueryRowContext(ctx, "SELECT digest FROM plugin_versions WHERE plugin_id=? AND version=?", p.Manifest.ID, p.Manifest.Version).Scan(&existing)
 	if err == nil && existing != p.Digest {
-		return errors.New("禁止覆盖同版本的不同内容")
+		return base, errors.New("禁止覆盖同版本的不同内容")
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return base, err
+	}
+	return base, nil
+}
+
+func (s *Store) Install(ctx context.Context, user string, p *Package, source string) error {
+	return s.InstallWithRuntime(ctx, user, p, source, nil)
+}
+
+// 预检不得占用 SQLite 唯一连接。提交前重新检查来源版本与代次，不能挪用并发升级的结果。
+func (s *Store) InstallWithRuntime(ctx context.Context, user string, p *Package, source string, runtime *Runtime) error {
+	// 先核对所有沙盒入口，再执行新包回调和版本切换，避免损坏的资源替换可用版本。
+	if err := p.ValidatePageAssets(); err != nil {
 		return err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT config FROM plugin_users WHERE plugin_id=?", p.Manifest.ID)
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var raw string
-		if err = rows.Scan(&raw); err != nil {
-			rows.Close()
+	m := p.Manifest
+	var expected installBase
+	if len(m.Lifecycle) != 0 {
+		base, err := installation(ctx, s.DB, p)
+		if err != nil {
 			return err
 		}
-		var cfg map[string]any
-		if json.Unmarshal([]byte(raw), &cfg) != nil {
-			rows.Close()
-			return errors.New("已有配置无效")
+		expected = base
+		hook := "install"
+		var previous any
+		if base.version != "" {
+			hook, previous = "upgrade", base.version
 		}
-		if p.Manifest.Settings != nil && validate(cfg, p.Manifest.Settings) != nil {
-			rows.Close()
-			return errors.New("新版本与已有配置不兼容，请先调整配置")
+		if Has(m.Lifecycle, hook) {
+			if runtime == nil || !s.RuntimeAvailable {
+				return errors.New("生命周期回调需要 Deno " + DenoVersion)
+			}
+			args := map[string]any{"id": m.ID, "version": m.Version, "previousVersion": previous}
+			if _, err = runtime.CallWithTimeout(ctx, user, m.ID, string(p.Files[m.Server]), "__"+hook, args, nil, startupTimeout); err != nil {
+				return fmt.Errorf("插件 %s 预检失败: %w", hook, err)
+			}
 		}
 	}
-	err = rows.Err()
-	rows.Close()
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback()
+	base, err := installation(ctx, tx, p)
+	if err != nil {
+		return err
+	}
+	if len(m.Lifecycle) != 0 && base != expected {
+		return ErrStateChanged
+	}
+	old := base.version
 	raw, _ := json.Marshal(p.Manifest)
 	if _, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO plugin_versions(plugin_id,version,manifest,digest,archive,source) VALUES(?,?,?,?,?,?)", p.Manifest.ID, p.Manifest.Version, string(raw), p.Digest, p.Archive, source); err != nil {
 		return err
 	}
-	if old != "" {
-		if _, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO plugin_config_snapshots SELECT plugin_id,?,user_id,config,grants,enabled FROM plugin_users WHERE plugin_id=?", old, p.Manifest.ID); err != nil {
-			return err
-		}
-	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO plugin_installations(plugin_id,version,previous_version) VALUES(?,?,NULLIF(?,'')) ON CONFLICT(plugin_id) DO UPDATE SET previous_version=plugin_installations.version,version=excluded.version,generation=plugin_installations.generation+1`, p.Manifest.ID, p.Manifest.Version, old); err != nil {
+	if err = s.switchVersion(ctx, tx, old, p.Manifest, false); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM plugin_tool_confirmations WHERE plugin_id=?", p.Manifest.ID); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "UPDATE plugin_users SET exposed_tools='[]' WHERE plugin_id=?", p.Manifest.ID); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM agent_pending_actions WHERE plugin_revision<>''"); err != nil {
+	if err = InvalidateActions(ctx, tx, "", p.Manifest.ID); err != nil {
 		return err
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO plugin_audit(user_id,plugin_id,operation) VALUES(?,?,'install')", user, p.Manifest.ID); err != nil {
@@ -455,18 +472,18 @@ func (s *Store) Archive(ctx context.Context, id, version string) (*Package, erro
 	return ReadPackage(raw)
 }
 func (s *Store) Admin(ctx context.Context, user, id, action string) error {
-	st, err := s.Get(ctx, user, id)
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	st, err := s.get(ctx, tx, user, id)
 	if err != nil {
 		return err
 	}
 	if st.Origin == "builtin" && (action == "uninstall" || action == "rollback") {
 		return errors.New("内置插件不能删除或回滚")
 	}
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
 	switch action {
 	case "disable", "allow":
 		_, err = tx.ExecContext(ctx, `INSERT INTO plugin_installations(plugin_id,version,disabled) VALUES(?,?,?) ON CONFLICT(plugin_id) DO UPDATE SET disabled=excluded.disabled,generation=plugin_installations.generation+1`, id, st.Manifest.Version, action == "disable")
@@ -476,27 +493,28 @@ func (s *Store) Admin(ctx context.Context, user, id, action string) error {
 			_, err = tx.ExecContext(ctx, "DELETE FROM plugin_versions WHERE plugin_id=?", id)
 		}
 		if err == nil {
-			_, err = tx.ExecContext(ctx, "UPDATE plugin_users SET enabled=0,generation=generation+1 WHERE plugin_id=?", id)
+			_, err = tx.ExecContext(ctx, "UPDATE plugin_users SET enabled=0,exposed_tools='[]',generation=generation+1 WHERE plugin_id=?", id)
 		}
 	case "rollback":
 		if st.Previous == "" {
 			return errors.New("没有可回滚版本")
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE plugin_installations SET version=previous_version,previous_version=version,generation=generation+1 WHERE plugin_id=?", id)
-		// 回滚恢复配置，但不会恢复已撤销权限或重新启用插件。
-		if err == nil {
-			_, err = tx.ExecContext(ctx, `UPDATE plugin_users SET config=COALESCE((SELECT config FROM plugin_config_snapshots c WHERE c.plugin_id=plugin_users.plugin_id AND c.user_id=plugin_users.user_id AND c.version=?),config),generation=generation+1 WHERE plugin_id=?`, st.Previous, id)
+		var raw string
+		if err = tx.QueryRowContext(ctx, "SELECT manifest FROM plugin_versions WHERE plugin_id=? AND version=?", id, st.Previous).Scan(&raw); err != nil {
+			return err
 		}
+		target, e := ParseManifest([]byte(raw))
+		if e != nil || target.ID != id || target.Version != st.Previous {
+			return errors.New("回滚版本的清单无效")
+		}
+		err = s.switchVersion(ctx, tx, st.Manifest.Version, target, true)
 	default:
 		return errors.New("未知维护操作")
 	}
 	if err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM plugin_tool_confirmations WHERE plugin_id=?", id); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM agent_pending_actions"); err != nil {
+	if err = InvalidateActions(ctx, tx, "", id); err != nil {
 		return err
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO plugin_audit(user_id,plugin_id,operation) VALUES(?,?,?)", user, id, action); err != nil {

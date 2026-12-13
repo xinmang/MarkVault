@@ -16,9 +16,16 @@ export const pluginAPI = {
     if (!config || typeof config !== 'object' || Array.isArray(config))
       throw new Error('插件配置必须为 JSON 对象 / Configuration must be a JSON object')
     return apiClient.put<PluginState>(`/plugins/` + encodeURIComponent(plugin.manifest.id), {
+      revision: plugin.revision,
       enabled,
       config,
       grants,
+    })
+  },
+  async disable(plugin: PluginState) {
+    return apiClient.put<PluginState>('/plugins/' + encodeURIComponent(plugin.manifest.id), {
+      enabled: false,
+      revision: plugin.revision,
     })
   },
   async rpc(plugin: PluginState, method: string, args: Record<string, unknown> = {}) {

@@ -56,6 +56,7 @@ export interface PluginManifest {
 }
 export interface PluginState {
   preferenceBound?: boolean
+  runtimeStatus?: 'idle' | 'running' | 'failed'
   lastError?: string
   manifest: PluginManifest
   origin: 'builtin' | 'official' | 'community'
