@@ -21,17 +21,19 @@ var bootstrap string
 const DenoVersion = "2.9.8"
 
 type Broker func(context.Context, string, map[string]any) (any, error)
+type requestKey struct{ user, plugin, connection string }
+
 type Runtime struct {
 	Path     string
 	slots    chan struct{}
 	mu       sync.Mutex
 	active   map[string]map[*exec.Cmd]context.CancelFunc
-	requests map[string]map[uint64]context.CancelFunc
+	requests map[requestKey]map[uint64]context.CancelFunc
 	sequence uint64
 }
 
 func NewRuntime(path string) *Runtime {
-	r := &Runtime{Path: path, slots: make(chan struct{}, 8), active: map[string]map[*exec.Cmd]context.CancelFunc{}, requests: map[string]map[uint64]context.CancelFunc{}}
+	r := &Runtime{Path: path, slots: make(chan struct{}, 8), active: map[string]map[*exec.Cmd]context.CancelFunc{}, requests: map[requestKey]map[uint64]context.CancelFunc{}}
 	if path == "" {
 		r.Path = "deno"
 	}
@@ -47,13 +49,7 @@ func (r *Runtime) Available() bool {
 func (r *Runtime) Stop(user, id string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for key, requests := range r.requests {
-		if (id == "" && user == "") || key == user+"/"+id || (user == "" && strings.HasSuffix(key, "/"+id)) {
-			for _, cancel := range requests {
-				cancel()
-			}
-		}
-	}
+	r.stopRequests(user, id, "")
 	for key, commands := range r.active {
 		if (id == "" && user == "") || key == user+"/"+id || (user == "" && strings.HasSuffix(key, "/"+id)) {
 			for _, cancel := range commands {
@@ -65,8 +61,28 @@ func (r *Runtime) Stop(user, id string) {
 
 // Track 将外部连接纳入同一停用和撤权取消机制。
 func (r *Runtime) Track(parent context.Context, user, id string) (context.Context, func()) {
+	return r.TrackConnection(parent, user, id, "")
+}
+
+// 外部连接变更不应中断同一插件下的其他连接或其他用户的个人订阅。
+func (r *Runtime) StopConnection(user, id, connection string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.stopRequests(user, id, connection)
+}
+func (r *Runtime) stopRequests(user, id, connection string) {
+	for key, requests := range r.requests {
+		if (user != "" && key.user != user) || (id != "" && key.plugin != id) || (connection != "" && key.connection != connection) {
+			continue
+		}
+		for _, cancel := range requests {
+			cancel()
+		}
+	}
+}
+func (r *Runtime) TrackConnection(parent context.Context, user, id, connection string) (context.Context, func()) {
 	ctx, cancel := context.WithCancel(parent)
-	key := user + "/" + id
+	key := requestKey{user, id, connection}
 	r.mu.Lock()
 	r.sequence++
 	seq := r.sequence

@@ -416,6 +416,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	s.logoutMCP(r, body.All)
 	return empty(w)
 }
 func (s *Server) me(w http.ResponseWriter, r *http.Request) error {

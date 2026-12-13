@@ -301,6 +301,10 @@ func (s *Server) updateKey(w http.ResponseWriter, r *http.Request) error {
 	if err := affected(updateFields(r, s.db, "api_keys", fields, "id=? AND user_id=?", id(r), userID(r))); err != nil {
 		return err
 	}
+	// 权限模板也会写入 permissions。等写操作提交后再等待远端会话释放。
+	if _, changed := fields["permissions"]; changed {
+		s.removeMCPKey(userID(r), id(r))
+	}
 	return s.getKey(w, r)
 }
 func (s *Server) deleteKey(w http.ResponseWriter, r *http.Request) error {
@@ -316,6 +320,7 @@ func (s *Server) deleteKey(w http.ResponseWriter, r *http.Request) error {
 	if err := affected(s.db.ExecContext(r.Context(), q, args...)); err != nil {
 		return err
 	}
+	s.removeMCPKey(userID(r), id(r))
 	return empty(w)
 }
 func (s *Server) keyLogs(w http.ResponseWriter, r *http.Request) error {

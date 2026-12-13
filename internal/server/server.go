@@ -31,6 +31,8 @@ type object = map[string]any
 type Server struct {
 	handler         http.Handler
 	lifecycleMu     sync.Mutex
+	closeOnce       sync.Once
+	pluginsClosed   bool // 由 lifecycleMu 保护，关闭期间不再接受新的脚本宿主和订阅。
 	pluginUsers     map[string]*userPlugins
 	mcpWatches      map[string]*mcpWatch
 	imageClient     func(string) *http.Client

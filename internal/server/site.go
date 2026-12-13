@@ -252,5 +252,9 @@ func (s *Server) updateSiteSettings(w http.ResponseWriter, r *http.Request) erro
 		_, err := updateFields(r, tx, "site_settings", fields, "id=1")
 		return err
 	})
+	// 先提交开关，再清理共享订阅和在途请求，避免持有写事务等待会话结束。
+	if err == nil && fields["mcp_site_connections_enabled"] == 0 {
+		s.stopSiteMCP()
+	}
 	return err
 }

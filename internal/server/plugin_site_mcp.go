@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"time"
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"markvault/internal/auth"
@@ -70,23 +70,31 @@ func (s *Server) siteMCPConnectionHandler(w http.ResponseWriter, r *http.Request
 		if err != nil {
 			return err
 		}
+		enabled := s.siteMCPSwitch(r)
+		if enabled && len(list) > 0 && s.requirePlugin(r, "markvault.mcp-client") == nil {
+			for _, c := range list {
+				s.watchMCP(r, c)
+			}
+		}
 		if !admin {
 			// 普通用户看不到地址、请求头和凭据状态。
 			for i := range list {
 				list[i].URL, list[i].Header, list[i].HasSecret = "", "", false
 			}
 		}
-		return success(w, object{"connections": list, "enabled": s.siteMCPSwitch(r), "admin": admin})
+		return success(w, object{"connections": list, "enabled": enabled, "admin": admin})
 	}
 	if err := s.requireSiteAdmin(r); err != nil {
 		return err
 	}
-	// 全站连接变化影响所有用户，停止全部运行中的 MCP 依赖，下次调用按新配置启动。
-	defer s.stopPlugins("", "markvault.mcp-client")
 	identifier := chi.URLParam(r, "connectionId")
 	if r.Method == "DELETE" {
-		if _, err := s.db.ExecContext(r.Context(), "DELETE FROM plugin_site_mcp_connections WHERE id=?", identifier); err != nil {
+		result, err := s.db.ExecContext(r.Context(), "DELETE FROM plugin_site_mcp_connections WHERE id=?", identifier)
+		if err != nil {
 			return err
+		}
+		if n, _ := result.RowsAffected(); n > 0 {
+			s.stopMCPConnection("", identifier, true)
 		}
 		return success(w, object{"deleted": true})
 	}
@@ -155,6 +163,7 @@ func (s *Server) siteMCPConnectionHandler(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return err
 	}
+	s.restartSiteMCP(identifier)
 	return success(w, object{"id": identifier})
 }
 
@@ -192,8 +201,10 @@ func (s *Server) refreshSiteMCP(w http.ResponseWriter, r *http.Request) error {
 		if err := s.updateMCPTools(ctx, r, c, tools); err != nil {
 			return err
 		}
-		// 工具定义影响所有用户，停止运行中的 MCP 依赖，下次调用按新定义启动。
-		s.stopPlugins("", "markvault.mcp-client")
+		s.restartSiteMCP(c.ID)
+		if s.siteMCPSwitch(r) && s.requirePlugin(r, "markvault.mcp-client") == nil {
+			s.watchMCP(r, c)
+		}
 		return success(w, object{"tools": tools})
 	}
 	return problem(404, "连接不存在")

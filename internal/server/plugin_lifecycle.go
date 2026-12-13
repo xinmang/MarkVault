@@ -130,7 +130,9 @@ func (s *Server) callPlugin(r *http.Request, st plugin.State, method string, arg
 
 // 配置、授权、安装变化关闭用户依赖图，下一次调用按新快照启动。
 func (s *Server) stopPlugins(user, id string) {
-	s.stopMCPWatches(user)
+	if id == "" || id == "markvault.mcp-client" {
+		s.stopMCPWatches(user, "")
+	}
 	s.lifecycleMu.Lock()
 	users := []*userPlugins{}
 	for uid, u := range s.pluginUsers {
@@ -153,5 +155,15 @@ func (s *Server) stopPlugins(user, id string) {
 	s.pluginRuntime.Stop(user, id)
 }
 
-func (s *Server) Close() error                                     { s.stopPlugins("", ""); return nil }
+func (s *Server) Close() error {
+	s.closeOnce.Do(func() {
+		// 先停止接收新会话，再对现有宿主和订阅做快照并逐一回收。
+		s.lifecycleMu.Lock()
+		s.pluginsClosed = true
+		s.lifecycleMu.Unlock()
+		s.stopPlugins("", "")
+	})
+	return nil
+}
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }

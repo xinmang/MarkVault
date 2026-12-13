@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -42,11 +43,21 @@ func mcpPrefix(c mcpConnection) string {
 
 // updateMCPTools 在远端工具定义变化时回写对应的表，并撤销免确认批准。
 func (s *Server) updateMCPTools(ctx context.Context, r *http.Request, c mcpConnection, tools any) error {
+	return s.saveMCPTools(ctx, r, c, tools, false)
+}
+
+// 管理员可在开关关闭时手动刷新，后台订阅和执行前发现则要求开关仍开启。
+func (s *Server) saveMCPTools(ctx context.Context, r *http.Request, c mcpConnection, tools any, requireEnabled bool) error {
+	var result sql.Result
+	var err error
 	if c.Site {
-		_, err := s.db.ExecContext(ctx, "UPDATE plugin_site_mcp_connections SET tools=?,generation=generation+1,auto_approved='[]' WHERE id=? AND generation=?", mustJSON(tools), c.ID, c.Generation)
-		return err
+		result, err = s.db.ExecContext(ctx, "UPDATE plugin_site_mcp_connections SET tools=?,generation=generation+1,auto_approved='[]' WHERE id=? AND generation=? AND url=? AND transport=? AND auth_header=? AND (NOT ? OR EXISTS(SELECT 1 FROM site_settings WHERE id=1 AND mcp_site_connections_enabled=1))", mustJSON(tools), c.ID, c.Generation, c.URL, c.Transport, c.Header, requireEnabled)
+	} else {
+		result, err = s.db.ExecContext(ctx, "UPDATE plugin_mcp_connections SET tools=?,generation=generation+1,auto_approved='[]' WHERE user_id=? AND id=? AND generation=? AND url=? AND transport=? AND auth_header=?", mustJSON(tools), userID(r), c.ID, c.Generation, c.URL, c.Transport, c.Header)
 	}
-	_, err := s.db.ExecContext(ctx, "UPDATE plugin_mcp_connections SET tools=?,generation=generation+1,auto_approved='[]' WHERE user_id=? AND id=? AND generation=?", mustJSON(tools), userID(r), c.ID, c.Generation)
+	if err = affected(result, err); err == sql.ErrNoRows {
+		return problem(409, "连接已变化，请重新刷新工具")
+	}
 	return err
 }
 
@@ -87,6 +98,12 @@ func (s *Server) mcpConnections(r *http.Request) ([]mcpConnection, error) {
 	}
 	return list, rows.Err()
 }
+
+// 仅在保存成功后取消目标连接，两个命名空间互不影响。
+func (s *Server) stopMCPConnection(user, id string, site bool) {
+	s.pluginRuntime.StopConnection(user, "markvault.mcp-client", mcpPrefix(mcpConnection{Site: site})+id)
+	s.stopMCPWatches(user, id)
+}
 func (s *Server) mcpConnectionHandler(w http.ResponseWriter, r *http.Request) error {
 	if err := jwtOnly(r); err != nil {
 		return err
@@ -95,9 +112,6 @@ func (s *Server) mcpConnectionHandler(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 	identifier := chi.URLParam(r, "connectionId")
-	if r.Method != "GET" {
-		defer s.stopPlugins(userID(r), "markvault.mcp-client")
-	}
 	if r.Method == "GET" {
 		list, err := s.mcpConnections(r)
 		if err != nil {
@@ -109,9 +123,12 @@ func (s *Server) mcpConnectionHandler(w http.ResponseWriter, r *http.Request) er
 		return success(w, object{"connections": list})
 	}
 	if r.Method == "DELETE" {
-		_, err := s.db.ExecContext(r.Context(), "DELETE FROM plugin_mcp_connections WHERE user_id=? AND id=?", userID(r), identifier)
+		result, err := s.db.ExecContext(r.Context(), "DELETE FROM plugin_mcp_connections WHERE user_id=? AND id=?", userID(r), identifier)
 		if err != nil {
 			return err
+		}
+		if n, _ := result.RowsAffected(); n > 0 {
+			s.stopMCPConnection(userID(r), identifier, false)
 		}
 		return success(w, object{"deleted": true})
 	}
@@ -179,15 +196,16 @@ func (s *Server) mcpConnectionHandler(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
+	s.stopMCPConnection(userID(r), identifier, false)
 	return success(w, object{"id": identifier})
 }
 func (s *Server) openMCP(r *http.Request, c mcpConnection) (*plugin.MCPSession, error) {
 	var cipher string
 	var err error
 	if c.Site {
-		err = s.db.QueryRowContext(r.Context(), "SELECT ciphertext FROM plugin_site_mcp_connections WHERE id=?", c.ID).Scan(&cipher)
+		err = s.db.QueryRowContext(r.Context(), "SELECT ciphertext FROM plugin_site_mcp_connections WHERE id=? AND generation=? AND url=? AND transport=? AND auth_header=?", c.ID, c.Generation, c.URL, c.Transport, c.Header).Scan(&cipher)
 	} else {
-		err = s.db.QueryRowContext(r.Context(), "SELECT ciphertext FROM plugin_mcp_connections WHERE user_id=? AND id=?", userID(r), c.ID).Scan(&cipher)
+		err = s.db.QueryRowContext(r.Context(), "SELECT ciphertext FROM plugin_mcp_connections WHERE user_id=? AND id=? AND generation=? AND url=? AND transport=? AND auth_header=?", userID(r), c.ID, c.Generation, c.URL, c.Transport, c.Header).Scan(&cipher)
 	}
 	if err != nil {
 		return nil, err
@@ -233,11 +251,10 @@ func (s *Server) refreshMCP(w http.ResponseWriter, r *http.Request) error {
 		if err := validateMCPTools(tools); err != nil {
 			return err
 		}
-		raw, _ := json.Marshal(tools)
-		_, err = s.db.ExecContext(ctx, "UPDATE plugin_mcp_connections SET tools=?,generation=generation+1,auto_approved='[]' WHERE user_id=? AND id=? AND generation=?", string(raw), userID(r), c.ID, c.Generation)
-		if err != nil {
+		if err = s.updateMCPTools(ctx, r, c, tools); err != nil {
 			return err
 		}
+		s.stopMCPConnection(userID(r), c.ID, false)
 		s.watchMCP(r, c)
 		return success(w, object{"tools": tools})
 	}
@@ -258,11 +275,12 @@ func (s *Server) externalTools(r *http.Request) ([]agentTool, error) {
 		return nil, err
 	}
 	result := []agentTool{}
+	if st.Status != "running" {
+		return result, nil
+	}
 	for _, c := range list {
-		// 全站连接暂不订阅：订阅键按用户划分，调用前仍会重新核对工具定义。
-		if !c.Site {
-			s.watchMCP(r, c)
-		}
+		// 登录用户可发现新工具；API Key 只能维持已精确授权的连接。
+		subscribe := who(r).APIKeyID == ""
 		for _, tool := range c.Tools {
 			name := str(tool["name"])
 			if !plugin.Has(c.Selected, name) {
@@ -281,7 +299,12 @@ func (s *Server) externalTools(r *http.Request) ([]agentTool, error) {
 				copy["properties"] = props
 			}
 			props["confirm"] = object{"type": "boolean"}
-			result = append(result, agentTool{Name: pluginToolName(mcpPrefix(c)+c.ID, name), Title: c.Name + " / " + name, Description: str(tool["description"]), Schema: copy, Write: !plugin.Has(c.AutoApproved, name), PluginID: "markvault.mcp-client", Revision: connectionRevision(c, st.Revision)})
+			definition := agentTool{Name: pluginToolName(mcpPrefix(c)+c.ID, name), Title: c.Name + " / " + name, Description: str(tool["description"]), Schema: copy, Write: !plugin.Has(c.AutoApproved, name), PluginID: "markvault.mcp-client", Revision: connectionRevision(c, st.Revision)}
+			result = append(result, definition)
+			subscribe = subscribe || s.externalToolAllowed(r, definition)
+		}
+		if subscribe {
+			s.watchMCP(r, c)
 		}
 	}
 	return result, nil
@@ -309,9 +332,13 @@ func (s *Server) executeExternalTool(r *http.Request, name string, args object, 
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 			defer cancel()
-			ctx, release := s.pluginRuntime.Track(ctx, userID(r), "markvault.mcp-client")
+			ctx, release := s.pluginRuntime.TrackConnection(ctx, userID(r), "markvault.mcp-client", mcpPrefix(c)+c.ID)
 			defer release()
-			session, e := s.openMCP(r.WithContext(ctx), c)
+			r = r.WithContext(ctx)
+			if c.Site && !s.siteMCPSwitch(r) {
+				return nil, problem(409, "全站 MCP 连接已关闭")
+			}
+			session, e := s.openMCP(r, c)
 			if e != nil {
 				return nil, problem(502, "MCP 连接失败")
 			}
@@ -320,15 +347,18 @@ func (s *Server) executeExternalTool(r *http.Request, name string, args object, 
 			if e != nil {
 				return nil, problem(502, "MCP 工具刷新失败")
 			}
+			if err := validateMCPTools(fresh); err != nil {
+				return nil, err
+			}
 			if mustJSON(fresh) != mustJSON(c.Tools) {
-				if err := s.updateMCPTools(ctx, r, c, fresh); err != nil {
+				if err := s.saveMCPTools(ctx, r, c, fresh, true); err != nil {
 					return nil, err
 				}
 				return nil, problem(409, "远端工具定义已变化，请重新选择并确认")
 			}
 			values := object{}
 			current, e := s.plugins.Get(ctx, userID(r), "markvault.mcp-client")
-			if e != nil || current.Status != "running" || current.Revision != st.Revision {
+			if e != nil || current.Status != "running" || current.Revision != st.Revision || !s.mcpConnectionCurrent(r, c) {
 				return nil, problem(409, "MCP 授权已变化")
 			}
 			for k, v := range args {
