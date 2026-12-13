@@ -52,6 +52,8 @@
   "community": "社区",
   "safe": "安全模式",
   "exitSafe": "退出安全模式",
+  "panelUnavailable": "“{{name}}”设置暂时不可用。请先保存其他改动，再刷新页面重试。",
+  "viewFallback": "“{{name}}”暂时不可用，已切回默认视图。刷新页面可重试。",
   "safeNotice": "本页面已跳过可选插件，可在此停用故障插件。",
   "search": "搜索名称或插件 ID",
   "capability": "按能力筛选",

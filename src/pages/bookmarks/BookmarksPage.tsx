@@ -1,11 +1,14 @@
-import { useMemo, useEffect, useCallback } from 'react'
+import { useMemo, useEffect, useCallback, type ComponentType } from 'react'
 import { PluginSlot } from '@/plugins/PluginSlot'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle, CheckSquare, Plus, Trash2 } from 'lucide-react'
 import { BookmarkForm } from '@/components/bookmarks/BookmarkForm'
 import { BatchActionBar } from '@/components/bookmarks/BatchActionBar'
-import { BookmarkListLayout } from '@/components/bookmarks/BookmarkListLayout'
+import {
+  BookmarkListLayout,
+  type BookmarkListLayoutProps,
+} from '@/components/bookmarks/BookmarkListLayout'
 import { BatchSelectionPrompt } from './components/BatchSelectionPrompt'
 import { useBookmarksState } from './hooks/useBookmarksState'
 import { useBookmarksEffects } from './hooks/useBookmarksEffects'
@@ -17,7 +20,7 @@ import { CORE_VIEW_MODES, PLUGIN_VIEW_MODES, STANDARD_VIEW_MODES } from '@/lib/c
 import { availableLayouts, useRunningLayoutPlugins } from '@/plugins/layouts'
 import { DESKTOP_ONLY_SHELLS, shellPluginId, usePageShell } from '@/plugins/shells'
 import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
-import { HOME_SHELL_VIEWS } from '../../../plugins/builtin/shells/registry'
+import { HomeShellSlot } from '@/plugins/BuiltinView'
 import { ShellSwitcher } from '../../../plugins/builtin/shells/ShellSwitcher'
 import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 import { useLiquidGlassTheme } from '../../../plugins/builtin/liquid-glass/context'
@@ -114,11 +117,11 @@ export function BookmarksPage() {
   // 页面版式插件接管整页骨架；需要桌面宽度的版式在窄屏下退回默认骨架
   const shell = usePageShell('home')
   const isDesktop = useIsDesktop()
-  const Layout =
+  const shellName =
     shell.active !== 'default' &&
     (isDesktop || !DESKTOP_ONLY_SHELLS.includes(shellPluginId('home', shell.active)))
-      ? HOME_SHELL_VIEWS[shell.active]
-      : BookmarkListLayout
+      ? shell.active
+      : undefined
 
   useEffect(() => {
     if (preferences && !collectibleEnabled && viewMode === 'collectible') {
@@ -236,7 +239,7 @@ export function BookmarksPage() {
     </>
   )
 
-  return (
+  const renderLayout = (Layout: ComponentType<BookmarkListLayoutProps> = BookmarkListLayout) => (
     <>
       <Layout
         fullScreen
@@ -331,4 +334,5 @@ export function BookmarksPage() {
       />
     </>
   )
+  return <HomeShellSlot name={shellName}>{renderLayout}</HomeShellSlot>
 }

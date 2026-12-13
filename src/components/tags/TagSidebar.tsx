@@ -3,15 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useTags, useCreateTag } from '@/hooks/useTags'
 import { useRecordTagClick } from '@/hooks/useClickTracking'
 import type { Bookmark, Tag, TagSortPreference } from '@/lib/types'
-import { Cloud, ChartBarDecreasing } from 'lucide-react'
-import {
-  CORE_TAG_LAYOUTS,
-  PLUGIN_TAG_LAYOUTS,
-  type PluginTagLayout,
-  type TagLayout,
-} from '@/lib/constants/bookmarks'
+import { resolveLayoutIcon } from '@/plugins/icons'
+import { CORE_TAG_LAYOUTS, PLUGIN_TAG_LAYOUTS, type TagLayout } from '@/lib/constants/bookmarks'
 import { availableLayouts, useRunningLayoutPlugins } from '@/plugins/layouts'
-import { TAG_LAYOUT_VIEWS } from '../../../plugins/builtin/layouts/registry'
+import { TagLayoutSlot } from '@/plugins/BuiltinView'
 import { TagManageModal } from './TagManageModal'
 import { TagItem } from './TagItem'
 import { sortTags, useTagFiltering } from './useTagFiltering'
@@ -76,9 +71,7 @@ export function TagSidebar({
   )
   const activeLayout = tagLayouts.includes(tagLayout) ? tagLayout : 'grid'
   const coreLayout = activeLayout === 'masonry' ? 'masonry' : 'grid'
-  const PluginTagLayoutView = (PLUGIN_TAG_LAYOUTS as readonly string[]).includes(activeLayout)
-    ? TAG_LAYOUT_VIEWS[activeLayout as PluginTagLayout]
-    : undefined
+  const pluginLayout = PLUGIN_TAG_LAYOUTS.find((name) => name === activeLayout)
 
   const tags = useMemo(
     () => sortTags(availableTags || data?.tags || [], sortBy),
@@ -304,54 +297,58 @@ export function TagSidebar({
             </div>
           )}
 
-          {!isTagLoading && orderedTags.length > 0 && PluginTagLayoutView && (
-            <PluginTagLayoutView
-              tags={orderedTags}
-              selectedTags={selectedTags}
-              relatedTagIds={relatedTagIds}
-              sortBy={sortBy}
-              showIcons={showTagIcons}
-              onToggle={handleToggleTag}
-            />
-          )}
-
-          {!isTagLoading && orderedTags.length > 0 && !PluginTagLayoutView && (
-            <div
-              className={`${
-                coreLayout === 'masonry'
-                  ? 'flex flex-wrap items-start gap-2 justify-between'
-                  : 'grid gap-2'
-              }`}
-              style={
-                coreLayout === 'grid'
-                  ? {
-                      // 最多 3 列（与 VibeHub 一致），且保留窄侧栏/手机自适应：
-                      // 最小列宽取 7rem 与“扣除两个 gap-2 后剩余宽度的三分之一”中的较大值，
-                      // 侧栏不足约 352px 时自动降为 2 列或 1 列；外层 min(100%, ...) 防止极窄容器被撑出。
-                      gridTemplateColumns:
-                        'repeat(auto-fill, minmax(min(100%, max(7rem, calc((100% - 1rem) / 3))), 1fr))',
+          {!isTagLoading && orderedTags.length > 0 && (
+            <TagLayoutSlot name={pluginLayout}>
+              {(View) =>
+                View ? (
+                  <View
+                    tags={orderedTags}
+                    selectedTags={selectedTags}
+                    relatedTagIds={relatedTagIds}
+                    sortBy={sortBy}
+                    showIcons={showTagIcons}
+                    onToggle={handleToggleTag}
+                  />
+                ) : (
+                  <div
+                    className={`${
+                      coreLayout === 'masonry'
+                        ? 'flex flex-wrap items-start gap-2 justify-between'
+                        : 'grid gap-2'
+                    }`}
+                    style={
+                      coreLayout === 'grid'
+                        ? {
+                            // 最多 3 列（与 VibeHub 一致），且保留窄侧栏/手机自适应：
+                            // 最小列宽取 7rem 与“扣除两个 gap-2 后剩余宽度的三分之一”中的较大值，
+                            // 侧栏不足约 352px 时自动降为 2 列或 1 列；外层 min(100%, ...) 防止极窄容器被撑出。
+                            gridTemplateColumns:
+                              'repeat(auto-fill, minmax(min(100%, max(7rem, calc((100% - 1rem) / 3))), 1fr))',
+                          }
+                        : undefined
                     }
-                  : undefined
+                  >
+                    {orderedTags.map((tag) => (
+                      <TagItem
+                        key={tag.id}
+                        tag={tag}
+                        showIcons={showTagIcons}
+                        isSelected={selectedTags.includes(tag.id)}
+                        isRelated={relatedTagIds.has(tag.id)}
+                        hasSelection={selectedTags.length > 0}
+                        layout={coreLayout}
+                        heatLevel={
+                          maxTagClickCount > 0
+                            ? Math.log1p(tag.click_count ?? 0) / Math.log1p(maxTagClickCount)
+                            : 0
+                        }
+                        onToggle={() => handleToggleTag(tag.id)}
+                      />
+                    ))}
+                  </div>
+                )
               }
-            >
-              {orderedTags.map((tag) => (
-                <TagItem
-                  key={tag.id}
-                  tag={tag}
-                  showIcons={showTagIcons}
-                  isSelected={selectedTags.includes(tag.id)}
-                  isRelated={relatedTagIds.has(tag.id)}
-                  hasSelection={selectedTags.length > 0}
-                  layout={coreLayout}
-                  heatLevel={
-                    maxTagClickCount > 0
-                      ? Math.log1p(tag.click_count ?? 0) / Math.log1p(maxTagClickCount)
-                      : 0
-                  }
-                  onToggle={() => handleToggleTag(tag.id)}
-                />
-              ))}
-            </div>
+            </TagLayoutSlot>
           )}
         </div>
       </div>
@@ -427,8 +424,10 @@ function TagSortIcon({ sort }: { sort: TagSortPreference }) {
 
 /** 标签布局的图标，按钮和菜单项共用 */
 function TagLayoutIcon({ layout }: { layout: TagLayout }) {
-  if (layout === 'cloud') return <Cloud className="w-4 h-4" aria-hidden="true" />
-  if (layout === 'bars') return <ChartBarDecreasing className="w-4 h-4" aria-hidden="true" />
+  if (layout !== 'grid' && layout !== 'masonry') {
+    const Icon = resolveLayoutIcon(`tag-${layout}`)
+    return <Icon className="w-4 h-4" aria-hidden="true" />
+  }
   if (layout === 'grid') {
     return (
       <svg

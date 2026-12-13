@@ -7,6 +7,13 @@ import { PluginContext } from '../src/plugins/context'
 import { HeaderActions } from '../src/components/layout/HeaderActions'
 import { MobileBottomNav } from '../src/components/layout/MobileBottomNav'
 import { BuiltinPluginGate } from '../src/plugins/BuiltinPluginGate'
+import {
+  BookmarkLayoutSlot,
+  HomeShellSlot,
+  TabLayoutSlot,
+  TabShellSlot,
+  TagLayoutSlot,
+} from '../src/plugins/BuiltinView'
 import { RelatedPlugins } from '../src/components/settings/RelatedPlugins'
 import { featureSettingsPath, getBuiltinNavigation } from '../src/plugins/navigation'
 import { PageSpeedProvider } from '../plugins/builtin/page-speed/PageSpeedProvider'
@@ -65,6 +72,34 @@ function render(
 }
 
 describe('内置功能启停与入口一致', () => {
+  it('同名的布局与版式只能选择各自分区内正在运行的内置实现', () => {
+    // 只检查插槽交给宿主的选择结果，不执行视图里的业务查询。
+    const slots = (
+      <>
+        <BookmarkLayoutSlot name="timeline">{(View) => (View ? '书签' : '-')}</BookmarkLayoutSlot>
+        <TagLayoutSlot name="cloud">{(View) => (View ? '标签' : '-')}</TagLayoutSlot>
+        <TabLayoutSlot name="board">{(View) => (View ? '分组' : '-')}</TabLayoutSlot>
+        <HomeShellSlot name="canvas">{(View) => (View ? '首页' : '-')}</HomeShellSlot>
+        <TabShellSlot name="timeline">{(View) => (View ? '时间线' : '-')}</TabShellSlot>
+      </>
+    )
+    const plugins = ['view-timeline', 'tag-cloud', 'tab-board', 'home-canvas', 'tabs-timeline'].map(
+      (id) => plugin(id)
+    )
+    expect(render(slots, plugins)).toBe('书签标签分组首页时间线')
+    expect(render(slots, [plugin('tabs-timeline'), plugin('tabs-canvas')])).toBe('----时间线')
+    expect(render(slots, plugins, false)).toBe('-----')
+    expect(render(slots, plugins, true, true)).toBe('-----')
+    expect(
+      render(slots, [
+        plugin('view-timeline', { origin: 'community' }),
+        plugin('tag-cloud', { disabled: true }),
+        plugin('tab-board', { enabled: false }),
+        plugin('home-canvas', { status: 'disabled' }),
+      ])
+    ).toBe('-----')
+  })
+
   it('测速插件仅在目录就绪并运行时挂载，停用和安全模式不显示徽标', () => {
     const badge = (
       <PageSpeedProvider>

@@ -108,6 +108,7 @@ export function PluginProvider({ children }: { children: ReactNode }) {
         directory,
         safe,
         ready: query.isSuccess && !publicPage,
+        loading: query.isLoading && !publicPage,
         refresh: async () => {
           await queryClient.invalidateQueries({ queryKey: ['preferences'] })
           return query.refetch()

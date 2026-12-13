@@ -7,6 +7,7 @@ import { PluginContext } from '../src/plugins/context'
 import { getBuiltinNavigation, getPluginCategory } from '../src/plugins/navigation'
 import {
   LAYOUT_PLUGIN_IDS,
+  PLUGIN_TAB_LAYOUTS,
   availableLayouts,
   useRunningLayoutPlugins,
 } from '../src/plugins/layouts'
@@ -21,7 +22,8 @@ import {
   tagWeight,
   timelineGroups,
 } from '../plugins/builtin/layouts/grouping'
-import { BOOKMARK_LAYOUT_VIEWS, TAG_LAYOUT_VIEWS } from '../plugins/builtin/layouts/registry'
+import { BOOKMARK_LAYOUT_LOADERS, TAG_LAYOUT_LOADERS } from '../plugins/builtin/layouts/registry'
+import { TAB_LAYOUT_LOADERS } from '../plugins/builtin/layouts/tab-registry'
 import { TagCloud } from '../plugins/builtin/tag-cloud/TagCloud'
 import { TagBars } from '../plugins/builtin/tag-bars/TagBars'
 
@@ -97,8 +99,9 @@ describe('布局插件的启停决定可切换的布局', () => {
       'tab-board',
       'tab-compact',
     ])
-    expect(Object.keys(BOOKMARK_LAYOUT_VIEWS)).toEqual([...PLUGIN_VIEW_MODES])
-    expect(Object.keys(TAG_LAYOUT_VIEWS)).toEqual([...PLUGIN_TAG_LAYOUTS])
+    expect(Object.keys(BOOKMARK_LAYOUT_LOADERS)).toEqual([...PLUGIN_VIEW_MODES])
+    expect(Object.keys(TAG_LAYOUT_LOADERS)).toEqual([...PLUGIN_TAG_LAYOUTS])
+    expect(Object.keys(TAB_LAYOUT_LOADERS)).toEqual([...PLUGIN_TAB_LAYOUTS])
     for (const id of LAYOUT_PLUGIN_IDS) {
       expect(getBuiltinNavigation('markvault.' + id)?.category).toBe('layouts')
       expect(getBuiltinNavigation('markvault.' + id)?.section).toBe('layouts')

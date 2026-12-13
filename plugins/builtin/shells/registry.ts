@@ -1,4 +1,3 @@
-import type { ComponentType } from 'react'
 import {
   Columns3,
   History,
@@ -11,33 +10,25 @@ import {
   SquareKanban,
   type LucideIcon,
 } from 'lucide-react'
+import type { BuiltinViewLoader } from '@/plugins/BuiltinView'
 import type { PluginHomeShell, PluginTabShell, ShellPage } from '@/plugins/shells'
-import { HomeTopbarShell } from '../home-topbar/HomeTopbarShell'
-import { HomeLaunchpadShell } from '../home-launchpad/HomeLaunchpadShell'
-import { HomeReaderShell } from '../home-reader/HomeReaderShell'
-import { HomeTagboardShell } from '../home-tagboard/HomeTagboardShell'
-import { TabsTabbedShell } from '../tabs-tabbed/TabsTabbedShell'
-import { TabsWallShell } from '../tabs-wall/TabsWallShell'
-import { TabsTimelineShell } from '../tabs-timeline/TabsTimelineShell'
-import { HomeCanvasShell } from '../home-canvas/HomeCanvasShell'
-import { TabsCanvasShell } from '../tabs-canvas/TabsCanvasShell'
 import type { HomeShellProps } from './home-shared'
 import type { TabShellProps } from './tab-shared'
 
-/** 版式名到实现的对应表；宿主只按名字取用，新增页面版式插件时在这里登记。 */
-export const HOME_SHELL_VIEWS: Record<PluginHomeShell, ComponentType<HomeShellProps>> = {
-  topbar: HomeTopbarShell,
-  launchpad: HomeLaunchpadShell,
-  reader: HomeReaderShell,
-  tagboard: HomeTagboardShell,
-  canvas: HomeCanvasShell,
+/** 版式图标可同步取用，页面实现仅在选中后加载。 */
+export const HOME_SHELL_LOADERS: Record<PluginHomeShell, BuiltinViewLoader<HomeShellProps>> = {
+  topbar: async () => (await import('../home-topbar/HomeTopbarShell')).HomeTopbarShell,
+  launchpad: async () => (await import('../home-launchpad/HomeLaunchpadShell')).HomeLaunchpadShell,
+  reader: async () => (await import('../home-reader/HomeReaderShell')).HomeReaderShell,
+  tagboard: async () => (await import('../home-tagboard/HomeTagboardShell')).HomeTagboardShell,
+  canvas: async () => (await import('../home-canvas/HomeCanvasShell')).HomeCanvasShell,
 }
 
-export const TAB_SHELL_VIEWS: Record<PluginTabShell, ComponentType<TabShellProps>> = {
-  tabbed: TabsTabbedShell,
-  wall: TabsWallShell,
-  timeline: TabsTimelineShell,
-  canvas: TabsCanvasShell,
+export const TAB_SHELL_LOADERS: Record<PluginTabShell, BuiltinViewLoader<TabShellProps>> = {
+  tabbed: async () => (await import('../tabs-tabbed/TabsTabbedShell')).TabsTabbedShell,
+  wall: async () => (await import('../tabs-wall/TabsWallShell')).TabsWallShell,
+  timeline: async () => (await import('../tabs-timeline/TabsTimelineShell')).TabsTimelineShell,
+  canvas: async () => (await import('../tabs-canvas/TabsCanvasShell')).TabsCanvasShell,
 }
 
 /** 切换菜单和设置页里代表各版式的图标；default 是不使用插件时的默认骨架。 */

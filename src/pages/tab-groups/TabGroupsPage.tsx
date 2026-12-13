@@ -33,7 +33,7 @@ import {
   type TabLayout,
 } from '@/plugins/layouts'
 import { usePageShell } from '@/plugins/shells'
-import { TAB_SHELL_VIEWS } from '../../../plugins/builtin/shells/registry'
+import { TabShellSlot } from '@/plugins/BuiltinView'
 import { ShellSwitcher } from '../../../plugins/builtin/shells/ShellSwitcher'
 import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
@@ -169,7 +169,7 @@ export function TabGroupsPage() {
     )
 
   // 页面的各个部分先准备好，默认骨架和页面版式插件用同一批内容各自排版
-  const Shell = shell.active === 'default' ? undefined : TAB_SHELL_VIEWS[shell.active]
+  const shellName = shell.active === 'default' ? undefined : shell.active
   const closeTree = () => state.setIsDrawerOpen(false)
   const treeProps = {
     tabGroups: state.tabGroups,
@@ -303,39 +303,7 @@ export function TabGroupsPage() {
     </Drawer>
   )
 
-  if (Shell)
-    return (
-      <div className="workspace-page w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
-        {isMobile && (
-          <MobileHeader
-            title={t('title')}
-            onMenuClick={() => state.setIsDrawerOpen(true)}
-            showSearch={false}
-            showMore={false}
-          />
-        )}
-        <Shell
-          grid={gridProps}
-          tree={treeProps}
-          toolbar={toolbar}
-          batchBar={batchBar || null}
-          renderGroups={(view) => <TabGroupsGrid {...gridProps} LayoutView={view} />}
-          todo={<TodoSidebar tabGroups={state.tabGroups} />}
-          todoCount={state.tabGroups.reduce(
-            (sum, group) => sum + (group.items?.filter((item) => item.is_todo).length ?? 0),
-            0
-          )}
-          onSelectGroup={state.setSelectedGroupId}
-          onOpenTree={() => state.setIsDrawerOpen(true)}
-          isMobile={isMobile}
-        />
-        {treeDrawer}
-        {dialogs}
-        {isMobile && <BottomNav />}
-      </div>
-    )
-
-  return (
+  const renderDefault = () => (
     <div className="workspace-page w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
       <div
         className={`flex ${isMobile ? 'flex-col' : ''} w-full h-full overflow-hidden touch-none`}
@@ -413,5 +381,43 @@ export function TabGroupsPage() {
         {isMobile && <BottomNav />}
       </div>
     </div>
+  )
+
+  return (
+    <TabShellSlot name={shellName}>
+      {(Shell) => {
+        if (!Shell) return renderDefault()
+        return (
+          <div className="workspace-page w-full h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col overflow-hidden touch-none">
+            {isMobile && (
+              <MobileHeader
+                title={t('title')}
+                onMenuClick={() => state.setIsDrawerOpen(true)}
+                showSearch={false}
+                showMore={false}
+              />
+            )}
+            <Shell
+              grid={gridProps}
+              tree={treeProps}
+              toolbar={toolbar}
+              batchBar={batchBar || null}
+              renderGroups={(view) => <TabGroupsGrid {...gridProps} LayoutView={view} />}
+              todo={<TodoSidebar tabGroups={state.tabGroups} />}
+              todoCount={state.tabGroups.reduce(
+                (sum, group) => sum + (group.items?.filter((item) => item.is_todo).length ?? 0),
+                0
+              )}
+              onSelectGroup={state.setSelectedGroupId}
+              onOpenTree={() => state.setIsDrawerOpen(true)}
+              isMobile={isMobile}
+            />
+            {treeDrawer}
+            {dialogs}
+            {isMobile && <BottomNav />}
+          </div>
+        )
+      }}
+    </TabShellSlot>
   )
 }

@@ -6,7 +6,7 @@ import { BookmarkMinimalListView } from './BookmarkMinimalListView'
 import { BookmarkTitleView } from './BookmarkTitleView'
 import { BookmarkCollectibleView } from './BookmarkCollectibleView'
 import { isPluginViewMode, type ViewMode } from '@/lib/constants/bookmarks'
-import { BOOKMARK_LAYOUT_VIEWS } from '../../../plugins/builtin/layouts/registry'
+import { BookmarkLayoutSlot } from '@/plugins/BuiltinView'
 import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
 
 interface BookmarkListContainerProps {
@@ -41,7 +41,6 @@ export function BookmarkListContainer({
   const holdCollectibleDuringShuffle = viewMode === 'collectible'
     && hoverCard.enabled
     && hoverCard.shuffleEnabled
-  const PluginView = isPluginViewMode(viewMode) ? BOOKMARK_LAYOUT_VIEWS[viewMode] : undefined
 
   if (isLoading && bookmarks.length === 0 && !holdCollectibleDuringShuffle) {
     return <BookmarkLoadingState previousCount={previousCount} />
@@ -50,6 +49,9 @@ export function BookmarkListContainer({
   if (bookmarks.length === 0 && !holdCollectibleDuringShuffle) {
     return <BookmarkEmptyState readOnly={readOnly} />
   }
+
+  const viewProps = { bookmarks, onEdit, readOnly, batchMode, selectedIds, onToggleSelect }
+  const pluginMode = !readOnly && isPluginViewMode(viewMode) ? viewMode : undefined
 
   return (
     <>
@@ -65,50 +67,15 @@ export function BookmarkListContainer({
       )}
 
       {/* 书签列表/卡片 */}
-      {PluginView ? (
-        <PluginView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
-      ) : viewMode === 'list' ? (
-        <BookmarkListView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
+      {viewMode === 'list' ? (
+        <BookmarkListView {...viewProps} />
       ) : viewMode === 'minimal' ? (
-        <BookmarkMinimalListView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
+        <BookmarkMinimalListView {...viewProps} />
       ) : viewMode === 'title' ? (
-        <BookmarkTitleView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
+        <BookmarkTitleView {...viewProps} />
       ) : viewMode === 'collectible' ? (
         <BookmarkCollectibleView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
+          {...viewProps}
           isLoading={isLoading}
           shuffleKey={shuffleKey}
           settledShuffleKey={settledShuffleKey}
@@ -116,14 +83,9 @@ export function BookmarkListContainer({
           emptyState={<BookmarkEmptyState readOnly={readOnly} />}
         />
       ) : (
-        <BookmarkCardView
-          bookmarks={bookmarks}
-          onEdit={onEdit}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          selectedIds={selectedIds}
-          onToggleSelect={onToggleSelect}
-        />
+        <BookmarkLayoutSlot name={pluginMode}>
+          {(View) => (View ? <View {...viewProps} /> : <BookmarkCardView {...viewProps} />)}
+        </BookmarkLayoutSlot>
       )}
     </>
   )

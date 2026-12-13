@@ -6,8 +6,6 @@ import {
   ArrowDownAZ,
   ArrowDownWideNarrow,
   Calendar,
-  Columns3,
-  ListCollapse,
   Rows3,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -15,10 +13,15 @@ import { useTranslation } from 'react-i18next'
 import type { SortOption } from './sortUtils'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import type { TabLayout } from '@/plugins/layouts'
+import { resolveLayoutIcon } from '@/plugins/icons'
 import { DropdownMenu } from '@/components/common/DropdownMenu'
 import { LiquidGlassButton, LiquidGlassSurface } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 
-const LAYOUT_ICONS = { default: Rows3, board: Columns3, compact: ListCollapse }
+function layoutIcon(name: TabLayout) {
+  if (name === 'default') return Rows3
+  return resolveLayoutIcon(`tab-${name}`)
+}
+
 /** 排序菜单的选项与图标，键的顺序即菜单顺序 */
 const SORT_ICONS = { created: Calendar, title: ArrowDownAZ, count: ArrowDownWideNarrow }
 const SORT_OPTIONS = Object.keys(SORT_ICONS) as SortOption[]
@@ -52,7 +55,7 @@ export function SearchBar({
 }: SearchBarProps) {
   const { t } = useTranslation('tabGroups')
   const isMobile = useIsMobile()
-  const LayoutIcon = LAYOUT_ICONS[layout]
+  const LayoutIcon = layoutIcon(layout)
 
   const currentSortLabel = t('sort.' + sortBy)
   const currentLayoutLabel = t('layout.switch', { name: t('layout.' + layout) })
@@ -118,7 +121,7 @@ export function SearchBar({
             </button>
           }
           items={layouts.map((name) => {
-            const Icon = LAYOUT_ICONS[name]
+            const Icon = layoutIcon(name)
             return {
               label: t('layout.' + name),
               icon: <Icon className="w-4 h-4" aria-hidden="true" />,

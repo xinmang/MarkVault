@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { BUILTINS, builtinModes } from './builtins'
 import { useRunningBuiltins } from './layouts'
 
 /**
@@ -7,13 +8,15 @@ import { useRunningBuiltins } from './layouts'
  * 而不是只替换其中一块。首页版式对应内置插件 markvault.home-<名称>，
  * 标签页组版式对应 markvault.tabs-<名称>。
  */
-export const HOME_SHELLS = ['topbar', 'launchpad', 'reader', 'tagboard', 'canvas'] as const
-export const TAB_SHELLS = ['tabbed', 'wall', 'timeline', 'canvas'] as const
+export const HOME_SHELLS = builtinModes('home')
+export const TAB_SHELLS = builtinModes('tabs')
 export type PluginHomeShell = (typeof HOME_SHELLS)[number]
 export type PluginTabShell = (typeof TAB_SHELLS)[number]
 
 /** 宽度不足时退回默认骨架的版式（三栏需要桌面宽度）。 */
-export const DESKTOP_ONLY_SHELLS: readonly string[] = ['home-reader']
+export const DESKTOP_ONLY_SHELLS: readonly string[] = BUILTINS.filter(
+  (item) => item.desktopOnly
+).map((item) => item.id)
 
 const PAGES = {
   home: { names: HOME_SHELLS, prefix: 'home-', storageKey: 'markvault:home_shell' },

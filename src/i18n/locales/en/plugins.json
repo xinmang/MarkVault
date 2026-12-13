@@ -53,6 +53,8 @@
   "community": "Community",
   "safe": "Safe mode",
   "exitSafe": "Exit safe mode",
+  "panelUnavailable": "Settings for {{name}} are unavailable. Save your other changes, then refresh to try again.",
+  "viewFallback": "{{name}} is unavailable. Showing the default view. Refresh the page to retry.",
   "safeNotice": "Optional plugins are skipped on this page. Disable faulty plugins here.",
   "search": "Search name or plugin ID",
   "capability": "Filter by capability",

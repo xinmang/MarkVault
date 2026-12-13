@@ -11,12 +11,9 @@ import {
   Bookmark as BookmarkIcon, 
   TrendingUp,
   GalleryVerticalEnd,
-  Images,
-  History,
-  Globe,
-  Focus,
 } from 'lucide-react'
 import type { ViewMode, VisibilityFilter } from '@/lib/constants/bookmarks'
+import { resolveLayoutIcon } from '@/plugins/icons'
 import type { SortOption } from '@/components/common/SortSelector'
 
 export function ViewModeIcon({ mode, className }: { mode: ViewMode, className?: string }) {
@@ -32,16 +29,10 @@ export function ViewModeIcon({ mode, className }: { mode: ViewMode, className?: 
       return <Type className={baseClass} />
     case 'collectible':
       return <GalleryVerticalEnd className={baseClass} />
-    case 'gallery':
-      return <Images className={baseClass} />
-    case 'timeline':
-      return <History className={baseClass} />
-    case 'domains':
-      return <Globe className={baseClass} />
-    case 'focus':
-      return <Focus className={baseClass} />
-    default:
-      return <LayoutGrid className={baseClass} />
+    default: {
+      const Icon = resolveLayoutIcon(`view-${mode}`)
+      return <Icon className={baseClass} />
+    }
   }
 }
 

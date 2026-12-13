@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import { PLUGIN_TAG_LAYOUTS, PLUGIN_VIEW_MODES } from '@/lib/constants/bookmarks'
+import { builtinModes } from './builtins'
 import { usePlugins } from './context'
 import { isPluginRunning } from './navigation'
 
 /** 标签页组页面的布局；board 与 compact 由布局插件提供，只保存在当前浏览器。 */
-export const PLUGIN_TAB_LAYOUTS = ['board', 'compact'] as const
+export const PLUGIN_TAB_LAYOUTS = builtinModes('tab')
 export const TAB_LAYOUTS = ['default', ...PLUGIN_TAB_LAYOUTS] as const
 export type TabLayout = (typeof TAB_LAYOUTS)[number]
 export const TAB_LAYOUT_STORAGE_KEY = 'markvault:tab_groups_layout'
@@ -31,7 +32,7 @@ function readCache(ids: readonly string[], cacheKey: string): ReadonlySet<string
 
 /**
  * 返回 ids 中正在运行的内置插件 ID 集合（不含 markvault. 前缀）。ids 必须是模块级常量。
- * 插件目录加载完成前沿用上次结果，避免已选的插件布局在每次刷新时先闪回默认布局；
+ * 首次读取目录时，缓存只用于预留上次视图的位置；实际加载由视图插槽等待目录确认。
  * 安全模式和公开页面（enabled 为 false）不启用任何插件。
  */
 export function useRunningBuiltins(
@@ -39,18 +40,18 @@ export function useRunningBuiltins(
   cacheKey: string,
   enabled = true
 ): ReadonlySet<string> {
-  const { directory, safe, ready } = usePlugins()
+  const { directory, safe, ready, loading } = usePlugins()
   const settled = ready && !!directory
   const running = useMemo(() => {
     if (!enabled || safe) return NONE
-    if (!settled) return readCache(ids, cacheKey)
+    if (!settled) return loading ? readCache(ids, cacheKey) : NONE
     return new Set(
       directory.plugins
         .filter((item) => item.origin === 'builtin' && isPluginRunning(item))
         .map((item) => item.manifest.id.slice('markvault.'.length))
         .filter((id) => ids.includes(id))
     )
-  }, [cacheKey, directory, enabled, ids, safe, settled])
+  }, [cacheKey, directory, enabled, ids, loading, safe, settled])
   useEffect(() => {
     if (!enabled || safe || !settled) return
     try {

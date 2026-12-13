@@ -22,7 +22,11 @@ import {
   tagColumns,
   wallColumns,
 } from '../plugins/builtin/shells/grouping'
-import { HOME_SHELL_VIEWS, SHELL_ICONS, TAB_SHELL_VIEWS } from '../plugins/builtin/shells/registry'
+import {
+  HOME_SHELL_LOADERS,
+  SHELL_ICONS,
+  TAB_SHELL_LOADERS,
+} from '../plugins/builtin/shells/registry'
 import { ShellSwitcher } from '../plugins/builtin/shells/ShellSwitcher'
 import zh from '../src/i18n/locales/zh-CN/plugins.json'
 import en from '../src/i18n/locales/en/plugins.json'
@@ -95,8 +99,10 @@ describe('页面版式插件', () => {
       'tabs-timeline',
       'tabs-canvas',
     ])
-    expect(Object.keys(HOME_SHELL_VIEWS)).toEqual([...HOME_SHELLS])
-    expect(Object.keys(TAB_SHELL_VIEWS)).toEqual([...TAB_SHELLS])
+    expect(Object.keys(HOME_SHELL_LOADERS)).toEqual([...HOME_SHELLS])
+    expect(Object.keys(TAB_SHELL_LOADERS)).toEqual([...TAB_SHELLS])
+    expect(Object.keys(SHELL_ICONS.home)).toEqual(['default', ...HOME_SHELLS])
+    expect(Object.keys(SHELL_ICONS.tabs)).toEqual(['default', ...TAB_SHELLS])
     for (const id of SHELL_PLUGIN_IDS) {
       const shell = parseShellPlugin('markvault.' + id)!
       expect(getBuiltinNavigation('markvault.' + id)).toEqual({

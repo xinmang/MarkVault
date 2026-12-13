@@ -6,6 +6,8 @@ export const PluginContext = createContext<{
   directory?: PluginDirectory
   safe: boolean
   ready: boolean
+  /** 当前账号首次请求目录中，不包括后台刷新、读取失败和公开页。 */
+  loading?: boolean
   refresh: () => Promise<unknown>
 }>({ safe: false, ready: false, refresh: async () => undefined })
 export const usePlugins = () => useContext(PluginContext)
