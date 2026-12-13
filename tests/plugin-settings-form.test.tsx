@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BUILTINS } from '../src/plugins/builtins'
+import { ActiveThemeSettings } from '../src/components/settings/tabs/ThemeSettingsTab'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -371,6 +372,19 @@ describe('插件图标', () => {
 })
 
 describe('设置页的功能列表', () => {
+  it('按登记的界面主题渲染设置，排除配色、停用主题、安全模式和第三方插件', () => {
+    const items = [
+      plugin('ascii', {}, asciiSettings),
+      plugin('liquid-glass', { status: 'disabled', enabled: false }, asciiSettings),
+      plugin('palettes', {}, asciiSettings),
+      plugin('classic', { origin: 'community' }, asciiSettings),
+    ]
+    const html = render(<ActiveThemeSettings />, { plugins: items })
+    expect(html).toContain(zh.asciiOptions)
+    expect(html).toContain('data-plugin-form="markvault.ascii"')
+    expect(html.match(/data-plugin-form=/g)).toHaveLength(1)
+    expect(render(<ActiveThemeSettings />, { plugins: items, safe: true })).toBe('')
+  })
   it('带设置 Schema 的功能自动提供可展开的表单，深链接展开对应条目', () => {
     const items = [plugin('motion', {}, asciiSettings), plugin('cursor')]
     const url = '/settings/general?section=motion&plugin=markvault.motion'
@@ -384,14 +398,17 @@ describe('设置页的功能列表', () => {
     expect(html.match(/aria-expanded=/g)).toHaveLength(1)
     expect(html.match(/type="checkbox"[^>]*aria-label="启用 /g)).toHaveLength(2)
     // 未指定深链接时面板保持收起
-    expect(render(<RelatedPlugins section="motion" />, { plugins: items })).toMatch(
-      /id="settings-panel-markvault.motion"[^>]*hidden=""/
-    )
+    const collapsed = render(<RelatedPlugins section="motion" />, { plugins: items })
+    expect(collapsed).toMatch(/id="settings-panel-markvault.motion"[^>]*hidden=""/)
+    expect(collapsed).not.toContain('data-plugin-form')
   })
   it('调用方提供的专用面板优先于自动表单', () => {
     const html = render(
       <RelatedPlugins section="motion" settings={{ 'markvault.motion': <p>专用面板</p> }} />,
-      { plugins: [plugin('motion', {}, asciiSettings)] }
+      {
+        plugins: [plugin('motion', {}, asciiSettings)],
+        url: '/settings/general?section=motion&plugin=markvault.motion',
+      }
     )
     expect(html).toContain('专用面板')
     expect(html).not.toContain('data-plugin-form')

@@ -21,22 +21,18 @@ import {
   BarChart3,
   Puzzle,
   LayoutGrid,
-  Terminal,
-  Droplets,
 } from 'lucide-react'
-import { RelatedPlugins } from '@/components/settings/RelatedPlugins'
-import { CustomPluginsSection } from '@/components/settings/CustomPluginsSection'
+import { BuiltinSettings } from '../../../plugins/builtin/settings/registry'
+import { hasBuiltinSection } from '@/plugins/builtins'
 import {
-  ImageHostingPanel,
-  McpClientPanel,
-  ModelProviderPanel,
-} from '@/components/settings/FeaturePanels'
-import { SettingsSection } from '@/components/settings/SettingsSection'
-import { PluginSettingsForm } from '@/plugins/PluginSettingsForm'
-import { BrowserExtensionDownload } from '@/pages/extension/BrowserExtensionDownload'
-import { PalettePluginSettings } from '@/components/settings/PalettePluginSettings'
-import { ThemeTransitionSettings } from '@/components/settings/ThemeTransitionSettings'
-import { isPluginRunning } from '@/plugins/navigation'
+  FALLBACK_THEME,
+  preferredTheme,
+  THEME_PREFERENCE_KEYS,
+  themeChanges,
+  themePreferences,
+  type InterfaceTheme,
+} from '@/plugins/interface-themes'
+import { CustomPluginsSection } from '@/components/settings/CustomPluginsSection'
 import { usePreferences, useUpdatePreferences } from '@/hooks/usePreferences'
 import { useAuthStore } from '@/stores/authStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -50,16 +46,11 @@ import { SnapshotSettingsTab } from '@/components/settings/tabs/SnapshotSettings
 import { ApiSettingsTab } from '@/components/settings/tabs/ApiSettingsTab'
 import { ShareSettingsTab } from '@/components/settings/tabs/ShareSettingsTab'
 import { DataSettingsTab } from '@/components/settings/tabs/DataSettingsTab'
-import { ExperimentalSettingsTab } from '@/components/settings/tabs/ExperimentalSettingsTab'
 import { TagDisplaySettings } from '@/components/settings/TagDisplaySettings'
-import { ThemeSettingsTab, type InterfaceTheme } from '@/components/settings/tabs/ThemeSettingsTab'
+import { ThemeSettingsTab, ActiveThemeSettings } from '@/components/settings/tabs/ThemeSettingsTab'
 import { ShellPicker } from '../../../plugins/builtin/shells/ShellPicker'
 import { CanvasModeSettings } from '../../../plugins/builtin/canvas/CanvasModeSettings'
 import { SiteSettingsTab } from '@/components/settings/tabs/SiteSettingsTab'
-import {
-  MotionPluginSettings,
-  OceanBackgroundSettings,
-} from '@/components/settings/tabs/MotionSettingsTab'
 import {
   useAppearancePreview,
   type AppearancePreview,
@@ -79,10 +70,7 @@ const EDITABLE_PREFERENCE_KEYS: (keyof UserPreferences)[] = [
   'enable_tag_selection_auto_clear',
   'tag_selection_auto_clear_seconds',
   'snapshot_retention_count',
-  'experimental_vibehub_theme_enabled',
-  'experimental_uiux_pro_theme_enabled',
-  'experimental_ascii_theme_enabled',
-  'experimental_liquid_glass_theme_enabled',
+  ...THEME_PREFERENCE_KEYS,
   'experimental_tag_heat_enabled',
   'experimental_tag_heat_style',
   'experimental_tag_heat_effect',
@@ -138,13 +126,9 @@ export function GeneralSettingsPage() {
   const { user, logout } = useAuthStore()
   const { addToast } = useToastStore()
   const compact = useDefaultManagementTheme()
-  const { directory, refresh: refreshPlugins, safe } = usePlugins()
-  const asciiPlugin = directory?.plugins.find((plugin) => plugin.manifest.id === 'markvault.ascii')
-  const glassPlugin = directory?.plugins.find(
-    (plugin) => plugin.manifest.id === 'markvault.liquid-glass'
-  )
-  const classicPlugin = directory?.plugins.find(
-    (plugin) => plugin.manifest.id === 'markvault.classic'
+  const { directory, refresh: refreshPlugins } = usePlugins()
+  const fallbackPlugin = directory?.plugins.find(
+    (plugin) => plugin.manifest.id === 'markvault.' + FALLBACK_THEME.id
   )
   const [themeDraft, setThemeDraft] = useState<InterfaceTheme | null>(null)
   const [isSavingTheme, setIsSavingTheme] = useState(false)
@@ -161,17 +145,9 @@ export function GeneralSettingsPage() {
   const activeSection: SectionId = isValidSection(resolvedSection) ? resolvedSection : 'theme'
   const [localPreferences, setLocalPreferences] = useState<UserPreferences | null>(null)
 
-  const savedInterfaceTheme: InterfaceTheme = preferences?.experimental_liquid_glass_theme_enabled
-    ? 'liquid-glass'
-    : preferences?.experimental_ascii_theme_enabled
-      ? 'ascii'
-      : preferences?.experimental_uiux_pro_theme_enabled
-        ? 'uiux-pro'
-        : preferences?.experimental_vibehub_theme_enabled
-          ? 'vibehub'
-          : classicPlugin?.status === 'running'
-            ? 'classic'
-            : 'default'
+  const savedInterfaceTheme =
+    preferredTheme(preferences) ??
+    (fallbackPlugin?.status === 'running' ? FALLBACK_THEME.id : 'default')
   const interfaceTheme = themeDraft ?? savedInterfaceTheme
 
   const previousPreferencesRef = useRef<UserPreferences | null>(null)
@@ -209,12 +185,7 @@ export function GeneralSettingsPage() {
 
   const handleInterfaceThemeChange = (theme: InterfaceTheme) => {
     setThemeDraft(theme)
-    handleUpdate({
-      experimental_vibehub_theme_enabled: theme === 'vibehub',
-      experimental_uiux_pro_theme_enabled: theme === 'uiux-pro',
-      experimental_ascii_theme_enabled: theme === 'ascii',
-      experimental_liquid_glass_theme_enabled: theme === 'liquid-glass',
-    })
+    handleUpdate(themeChanges(theme))
   }
 
   // 判断当前可编辑设置是否有未保存修改
@@ -246,11 +217,7 @@ export function GeneralSettingsPage() {
         enable_search_auto_clear: localPreferences.enable_search_auto_clear,
         enable_tag_selection_auto_clear: localPreferences.enable_tag_selection_auto_clear,
         snapshot_retention_count: localPreferences.snapshot_retention_count,
-        experimental_vibehub_theme_enabled: localPreferences.experimental_vibehub_theme_enabled,
-        experimental_uiux_pro_theme_enabled: localPreferences.experimental_uiux_pro_theme_enabled,
-        experimental_ascii_theme_enabled: localPreferences.experimental_ascii_theme_enabled,
-        experimental_liquid_glass_theme_enabled:
-          localPreferences.experimental_liquid_glass_theme_enabled,
+        ...themePreferences(localPreferences),
         experimental_tag_heat_enabled: localPreferences.experimental_tag_heat_enabled,
         experimental_tag_heat_style: localPreferences.experimental_tag_heat_style,
         experimental_tag_heat_effect: localPreferences.experimental_tag_heat_effect,
@@ -278,14 +245,14 @@ export function GeneralSettingsPage() {
       })
       if (
         themeDraft !== null &&
-        classicPlugin &&
-        classicPlugin.enabled !== (themeDraft === 'classic')
+        fallbackPlugin &&
+        fallbackPlugin.enabled !== (themeDraft === FALLBACK_THEME.id)
       ) {
         await pluginAPI.save(
-          classicPlugin,
-          themeDraft === 'classic',
-          classicPlugin.config,
-          classicPlugin.grants
+          fallbackPlugin,
+          themeDraft === FALLBACK_THEME.id,
+          fallbackPlugin.config,
+          fallbackPlugin.grants
         )
       }
       await refreshPlugins()
@@ -370,99 +337,14 @@ export function GeneralSettingsPage() {
     )
   }
 
-  const renderEnhancement = (id: string) => (
-    <ExperimentalSettingsTab
-      pluginId={id}
-      tagHeatEnabled={true}
-      tagHeatStyle={localPreferences.experimental_tag_heat_style}
-      tagHeatEffect={localPreferences.experimental_tag_heat_effect}
-      tagHeatColor={localPreferences.experimental_tag_heat_color}
-      tagHeatIntensity={localPreferences.experimental_tag_heat_intensity}
-      urlPrivacyEnabled={true}
-      urlPrivacyEffect={localPreferences.experimental_url_privacy_effect}
-      urlPrivacyStrength={localPreferences.experimental_url_privacy_strength}
-      hoverCardEnabled={true}
-      hoverCardTheme={localPreferences.experimental_hover_card_theme}
-      hoverCardEffect={localPreferences.experimental_hover_card_effect}
-      hoverCardAccentColor={localPreferences.experimental_hover_card_accent_color}
-      hoverCardIntensity={localPreferences.experimental_hover_card_intensity}
-      hoverCardSize={localPreferences.experimental_hover_card_size}
-      hoverCardDelay={localPreferences.experimental_hover_card_delay}
-      hoverCardAdvancedClicks={localPreferences.experimental_hover_card_advanced_clicks}
-      hoverCardCollectorClicks={localPreferences.experimental_hover_card_collector_clicks}
-      hoverCardSecretClicks={localPreferences.experimental_hover_card_secret_clicks}
-      hoverCardShuffleEnabled={localPreferences.experimental_hover_card_shuffle_enabled}
-      onTagHeatEnabledChange={(enabled) => handleUpdate({ experimental_tag_heat_enabled: enabled })}
-      onTagHeatStyleChange={(style) => handleUpdate({ experimental_tag_heat_style: style })}
-      onTagHeatEffectChange={(effect) => handleUpdate({ experimental_tag_heat_effect: effect })}
-      onTagHeatColorChange={(color) => handleUpdate({ experimental_tag_heat_color: color })}
-      onTagHeatIntensityChange={(intensity) =>
-        handleUpdate({ experimental_tag_heat_intensity: intensity })
-      }
-      onUrlPrivacyEnabledChange={(enabled) =>
-        handleUpdate({ experimental_url_privacy_enabled: enabled })
-      }
-      onUrlPrivacyEffectChange={(effect) =>
-        handleUpdate({ experimental_url_privacy_effect: effect })
-      }
-      onUrlPrivacyStrengthChange={(strength) =>
-        handleUpdate({ experimental_url_privacy_strength: strength })
-      }
-      onHoverCardEnabledChange={(enabled) =>
-        handleUpdate({ experimental_hover_card_enabled: enabled })
-      }
-      onHoverCardThemeChange={(theme) => handleUpdate({ experimental_hover_card_theme: theme })}
-      onHoverCardEffectChange={(effect) => handleUpdate({ experimental_hover_card_effect: effect })}
-      onHoverCardAccentColorChange={(color) =>
-        handleUpdate({ experimental_hover_card_accent_color: color })
-      }
-      onHoverCardIntensityChange={(intensity) =>
-        handleUpdate({ experimental_hover_card_intensity: intensity })
-      }
-      onHoverCardSizeChange={(size) => handleUpdate({ experimental_hover_card_size: size })}
-      onHoverCardDelayChange={(delay) => handleUpdate({ experimental_hover_card_delay: delay })}
-      onHoverCardAdvancedClicksChange={(clicks) =>
-        handleUpdate({ experimental_hover_card_advanced_clicks: clicks })
-      }
-      onHoverCardCollectorClicksChange={(clicks) =>
-        handleUpdate({ experimental_hover_card_collector_clicks: clicks })
-      }
-      onHoverCardSecretClicksChange={(clicks) =>
-        handleUpdate({ experimental_hover_card_secret_clicks: clicks })
-      }
-      onHoverCardShuffleEnabledChange={(enabled) =>
-        handleUpdate({ experimental_hover_card_shuffle_enabled: enabled })
-      }
-    />
-  )
-  const inlineSettings = {
-    'markvault.palettes': <PalettePluginSettings />,
-    'markvault.theme-transition': <ThemeTransitionSettings />,
-    'markvault.ocean': appearanceDraft && (
-      <OceanBackgroundSettings value={appearanceDraft} onChange={handleUpdate} />
-    ),
-    'markvault.motion': <MotionPluginSettings />,
-    'markvault.tag-heat': renderEnhancement('markvault.tag-heat'),
-    'markvault.url-privacy': renderEnhancement('markvault.url-privacy'),
-    'markvault.hover-card': renderEnhancement('markvault.hover-card'),
-    'markvault.models': <ModelProviderPanel />,
-    'markvault.mcp-client': <McpClientPanel />,
-    'markvault.image-hosting': <ImageHostingPanel />,
-    'markvault.browser-extension': <BrowserExtensionDownload />,
-  }
-  // 开着却不会生效、或会盖住其他效果的组合，在条目里直接说明
-  const featureNotes = {
-    'markvault.cursor':
-      savedInterfaceTheme === 'vibehub' ? undefined : t('plugins:featureNote.cursor'),
-    'markvault.ocean':
-      savedInterfaceTheme === 'ascii' ? t('plugins:featureNote.oceanAscii') : undefined,
-  }
-  const featureList = (
-    <RelatedPlugins
+  const featureList = hasBuiltinSection(activeSection) && (
+    <BuiltinSettings
       key={activeSection}
       section={activeSection}
-      settings={inlineSettings}
-      notes={featureNotes}
+      preferences={localPreferences}
+      appearance={appearanceDraft}
+      onChange={handleUpdate}
+      savedTheme={savedInterfaceTheme}
       disabled={updatePreferences.isPending || isSavingTheme}
       onBusyChange={setIsUpdatingPlugin}
     />
@@ -516,11 +398,9 @@ export function GeneralSettingsPage() {
             </h2>
             <p>{t('organization.hints.' + activeSection)}</p>
           </div>
-          {['layouts', 'motion', 'enhancements', 'ai', 'api', 'connections', 'statistics'].includes(
-            activeSection
-          ) && featureList}
+          {activeSection !== 'theme' && activeSection !== 'basic' && featureList}
           {activeSection === 'plugins' && <CustomPluginsSection />}
-          {activeSection === 'basic' && <BasicSettingsTab />}
+          {activeSection === 'basic' && <BasicSettingsTab>{featureList}</BasicSettingsTab>}
 
           {activeSection === 'theme' && (
             <div className="space-y-6">
@@ -528,18 +408,7 @@ export function GeneralSettingsPage() {
                 interfaceTheme={interfaceTheme}
                 onInterfaceThemeChange={handleInterfaceThemeChange}
               />
-              {/* 界面主题由上面的选择器切换，ASCII 终端的选项在它生效时出现在这里 */}
-              {!safe && asciiPlugin && isPluginRunning(asciiPlugin) && (
-                <SettingsSection icon={Terminal} title={t('plugins:asciiOptions')}>
-                  <PluginSettingsForm plugin={asciiPlugin} />
-                </SettingsSection>
-              )}
-              {/* 液态玻璃选项只在主题生效时出现 */}
-              {!safe && glassPlugin && isPluginRunning(glassPlugin) && (
-                <SettingsSection icon={Droplets} title={t('plugins:liquidGlass.options')}>
-                  <PluginSettingsForm plugin={glassPlugin} />
-                </SettingsSection>
-              )}
+              <ActiveThemeSettings />
               <CanvasModeSettings />
               <ShellPicker />
               {featureList}

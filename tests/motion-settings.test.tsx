@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { OceanBackgroundSettings } from '../src/components/settings/tabs/MotionSettingsTab'
+import { OceanPanel } from '../plugins/builtin/settings/OceanPanel'
 import type { AppearancePreview } from '../src/contexts/ExperimentalFeaturesContext'
 import zh from '../src/i18n/locales/zh-CN/settings.json'
 import en from '../src/i18n/locales/en/settings.json'
@@ -29,7 +29,7 @@ const value: AppearancePreview = {
 function render(updates: Partial<AppearancePreview> = {}) {
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <OceanBackgroundSettings value={{ ...value, ...updates }} onChange={() => undefined} />
+      <OceanPanel appearance={{ ...value, ...updates }} onChange={() => undefined} />
     </I18nextProvider>
   )
 }

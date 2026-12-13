@@ -286,6 +286,7 @@ describe('内置功能启停与入口一致', () => {
       /data-plugin-id="markvault.ocean".*aria-expanded="true".*id="settings-panel-markvault.ocean"/s
     )
     expect(html).toContain('aria-label="海洋样式"')
+    expect(html).not.toContain('动效说明')
     expect(html).toMatch(/id="settings-panel-markvault.motion"[^>]*hidden=""/)
   })
   it.each(['disabled', 'waiting', 'unavailable', 'failed'] as const)(

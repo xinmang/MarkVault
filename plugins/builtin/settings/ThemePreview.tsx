@@ -1,0 +1,158 @@
+import type { ComponentType } from 'react'
+import type { InterfaceTheme } from '@/plugins/interface-themes'
+import { LiquidGlassSurface } from '../liquid-glass/LiquidGlass'
+
+function ClassicThemePreview() {
+  return (
+    <div className="interface-theme-preview interface-theme-preview--classic" aria-hidden="true">
+      <div className="interface-theme-preview__topbar">
+        <span className="interface-theme-preview__brand" />
+        <span className="interface-theme-preview__control" />
+        <span className="interface-theme-preview__control interface-theme-preview__control--muted" />
+      </div>
+      <div className="interface-theme-preview__classic-body">
+        <span className="interface-theme-preview__sidebar" />
+        <div className="interface-theme-preview__classic-content">
+          <span className="interface-theme-preview__line interface-theme-preview__line--wide" />
+          <div className="interface-theme-preview__classic-cards">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function VibeHubThemePreview() {
+  return (
+    <div className="interface-theme-preview interface-theme-preview--vibehub" aria-hidden="true">
+      <div className="interface-theme-preview__vibe-rail">
+        <span className="is-active" />
+        <span />
+        <span />
+      </div>
+      <div className="interface-theme-preview__vibe-workspace">
+        <div className="interface-theme-preview__vibe-heading">
+          <span />
+          <i />
+        </div>
+        <div className="interface-theme-preview__vibe-cards">
+          <span className="is-featured" />
+          <span />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function UiUxProThemePreview() {
+  return (
+    <div className="uiux-pro-preview interface-theme-preview--uiux-pro" aria-hidden="true">
+      <div className="uiux-pro-preview__rail">
+        <span className="is-active" />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="uiux-pro-preview__workspace">
+        <div className="uiux-pro-preview__toolbar">
+          <span className="uiux-pro-preview__title" />
+          <span className="uiux-pro-preview__action" />
+        </div>
+        <div className="uiux-pro-preview__cards">
+          <div className="uiux-pro-preview__card is-featured">
+            <span />
+            <strong />
+            <small />
+          </div>
+          <div className="uiux-pro-preview__card">
+            <span />
+            <strong />
+            <small />
+          </div>
+          <div className="uiux-pro-preview__card">
+            <span />
+            <strong />
+            <small />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** ASCII 终端主题的预览本身就是一幅字符画：字符边框、方括号按钮和提示符。 */
+function AsciiThemePreview() {
+  return (
+    <pre className="ascii-theme-preview" aria-hidden="true">
+      <b>{'> MARKVAULT_'}</b>
+      {'\n'}
+      <i>{'+----------+ +----------+'}</i>
+      {'\n'}
+      <i>{'| '}</i>
+      {'··:-=+#▪'}
+      <i>{' | | '}</i>
+      {'▪#+=-:··'}
+      <i>{' |'}</i>
+      {'\n'}
+      <i>{'| '}</i>
+      <b>{'#docs   '}</b>
+      <i>{' | | '}</i>
+      <b>{'#tools  '}</b>
+      <i>{' |'}</i>
+      {'\n'}
+      <i>{'+----------+ +----------+'}</i>
+      {'\n'}
+      <b>{'[ SAVE ]'}</b>
+      {'  [ CANCEL ]  '}
+      <b>{'[--#]'}</b>
+    </pre>
+  )
+}
+
+function LiquidGlassThemePreview() {
+  return (
+    <span className="liquid-glass-preview" aria-hidden="true">
+      <span className="liquid-glass-preview__lens">
+        <LiquidGlassSurface kind="preview" />
+      </span>
+    </span>
+  )
+}
+
+function DefaultThemePreview() {
+  return (
+    <div className="default-theme-preview" aria-hidden="true">
+      <div className="default-theme-preview__nav">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="default-theme-preview__rows">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
+  )
+}
+
+// 新增界面主题时必须提供预览组件，选择顺序和图标取自内置登记表。
+const previews: Record<InterfaceTheme, ComponentType> = {
+  default: DefaultThemePreview,
+  classic: ClassicThemePreview,
+  vibehub: VibeHubThemePreview,
+  'uiux-pro': UiUxProThemePreview,
+  ascii: AsciiThemePreview,
+  'liquid-glass': LiquidGlassThemePreview,
+}
+
+export function ThemePreview({ theme }: { theme: InterfaceTheme }) {
+  const Preview = previews[theme]
+  return <Preview />
+}

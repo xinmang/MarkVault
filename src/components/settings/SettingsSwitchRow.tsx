@@ -68,8 +68,6 @@ interface SettingsSwitchSectionProps extends SettingsSwitchRowProps {
   enableLabel: string
   enableDescription?: string
   children?: ReactNode
-  framed?: boolean
-  optionsOnly?: boolean
 }
 
 /** 合并重复的区块标题和启用卡片；主题插件继续使用原有分层布局。 */
@@ -82,17 +80,12 @@ export function SettingsSwitchSection({
   enableLabel,
   enableDescription,
   children,
-  framed = false,
-  optionsOnly = false,
 }: SettingsSwitchSectionProps) {
   const compact = useDefaultManagementTheme()
-  if (optionsOnly) return <div className="settings-plugin-options">{children}</div>
   if (!compact)
     return (
       <SettingsSection title={title} description={description} icon={icon}>
-        <div
-          className={framed ? 'space-y-4 rounded-lg border border-border bg-card p-4' : 'space-y-3'}
-        >
+        <div className="space-y-3">
           <SettingsItem
             title={enableLabel}
             description={enableDescription}

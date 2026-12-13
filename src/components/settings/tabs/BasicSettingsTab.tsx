@@ -3,7 +3,7 @@
  * 包含账户信息、安全设置、语言设置
  */
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { User, Mail, Calendar, Shield, Lock, Eye, EyeOff, Globe } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
@@ -12,11 +12,9 @@ import { apiClient } from '@/lib/api-client'
 import { useLanguage } from '@/hooks/useLanguage'
 import { SettingsSection, SettingsItem, SettingsDivider } from '../SettingsSection'
 import { RegistrationSettings } from '../RegistrationSettings'
-import { RelatedPlugins } from '../RelatedPlugins'
-import { PasskeySettings } from '../../../../plugins/builtin/passkey/PasskeySettings'
 import { usePlugins } from '@/plugins/context'
 
-export function BasicSettingsTab() {
+export function BasicSettingsTab({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation('settings')
   const { user } = useAuthStore()
   const { directory } = usePlugins()
@@ -198,7 +196,7 @@ export function BasicSettingsTab() {
 
       {/* 语言设置 */}
       {isAdmin && <RegistrationSettings />}
-      <RelatedPlugins section="basic" settings={{ 'markvault.passkey': <PasskeySettings /> }} />
+      {children}
       <SettingsSection icon={Globe} title={t('language.title')}>
         <div className="p-4 rounded-lg bg-card border border-border">
           <div className="settings-action-row flex items-center justify-between">

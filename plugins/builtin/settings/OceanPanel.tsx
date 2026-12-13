@@ -1,11 +1,6 @@
 import { useTranslation } from 'react-i18next'
-
-import { SettingsItem } from '../SettingsSection'
-
-import {
-  useExperimentalFeatures,
-  type AppearancePreview,
-} from '@/contexts/ExperimentalFeaturesContext'
+import { SettingsItem } from '@/components/settings/SettingsSection'
+import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
 import { useThemeStore } from '@/stores/themeStore'
 import {
   OCEAN_BACKGROUND_MODES,
@@ -13,11 +8,7 @@ import {
   effectiveOceanBackground,
   resolveOceanBackgroundScope,
 } from '@/lib/ocean-background'
-
-interface MotionSettingsTabProps {
-  value: AppearancePreview
-  onChange: (updates: Partial<AppearancePreview>) => void
-}
+import type { BuiltinPanelProps } from './types'
 
 function OptionGroup<T extends string>({
   label,
@@ -50,13 +41,14 @@ function OptionGroup<T extends string>({
 }
 
 /** 海洋背景属于 ocean 插件，设置页由关联插件条目负责折叠和启停。 */
-export function OceanBackgroundSettings({
-  value,
+export function OceanPanel({
+  appearance: value,
   onChange,
-}: Pick<MotionSettingsTabProps, 'value' | 'onChange'>) {
+}: Pick<BuiltinPanelProps, 'appearance' | 'onChange'>) {
   const { t } = useTranslation('settings')
   const { motion } = useExperimentalFeatures()
   const { oceanBackground, setOceanBackground } = useThemeStore()
+  if (!value) return null
   const scope = resolveOceanBackgroundScope(value.ocean_background_scope)
   const mode = effectiveOceanBackground(value, oceanBackground)
 
@@ -93,18 +85,6 @@ export function OceanBackgroundSettings({
       {mode !== 'off' && (!value.motion_enabled || motion.reducedMotion) && (
         <p className="text-xs text-muted-foreground">{t('motion.ocean.paused')}</p>
       )}
-    </div>
-  )
-}
-
-/** 动效插件自身的开关就是总开关，面板只解释效果与系统限制。 */
-export function MotionPluginSettings() {
-  const { t } = useTranslation('settings')
-  const { motion } = useExperimentalFeatures()
-  return (
-    <div className="text-sm text-muted-foreground space-y-2">
-      <p>{t('motion.enabledHint')}</p>
-      {motion.reducedMotion && <p>{t('motion.reducedMotion')}</p>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { getBuiltin } from '@/plugins/builtins'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,7 @@ import { PluginIcon } from '@/plugins/icons'
 import { localizedText, pluginDisplayName, pluginShortId } from '@/plugins/localize'
 import { PluginSettingsForm, schemaFields } from '@/plugins/PluginSettingsForm'
 import { builtinOrder, getBuiltinNavigation, isPluginRunning } from '@/plugins/navigation'
+import { FeaturePanel } from './FeaturePanels'
 
 interface RelatedPluginsProps {
   /** 设置页分区；列出归属该分区的内置功能 */
@@ -21,12 +23,6 @@ interface RelatedPluginsProps {
   disabled?: boolean
   onBusyChange?: (busy: boolean) => void
 }
-
-/**
- * 这些功能要先填好配置并授权才能开启（服务端会校验），启停放在它自己的设置面板里：
- * 条目上不提供快捷开关，面板在功能关闭时也能展开。
- */
-const SELF_MANAGED = ['markvault.image-hosting']
 
 const isEnabled = (plugin: PluginState) => plugin.enabled && !plugin.disabled
 
@@ -60,7 +56,7 @@ export function RelatedPlugins({
     )
   const hasContent = (plugin: PluginState) =>
     Boolean(settings[plugin.manifest.id]) ||
-    (!SELF_MANAGED.includes(plugin.manifest.id) &&
+    (!getBuiltin(plugin.manifest.id)?.selfManaged &&
       schemaFields(plugin.manifest.settings).length > 0)
   const toggle = async (plugin: PluginState, enabled: boolean) => {
     setBusyId(plugin.manifest.id)
@@ -115,7 +111,7 @@ export function RelatedPlugins({
           const name = pluginDisplayName(plugin, i18n.language)
           const navigation = getBuiltinNavigation(id)
           const running = !safe && isPluginRunning(plugin)
-          const selfManaged = SELF_MANAGED.includes(id)
+          const selfManaged = getBuiltin(id)?.selfManaged ?? false
           const configurable = hasContent(plugin)
           // 一般功能开启并运行后才挂载设置面板；自带启停的功能随时可以展开
           const available = configurable && (running || (selfManaged && !safe && !plugin.disabled))
@@ -209,7 +205,9 @@ export function RelatedPlugins({
                   className="settings-plugin-panel"
                   hidden={!expanded}
                 >
-                  {settings[id] || <PluginSettingsForm plugin={plugin} />}
+                  <FeaturePanel id={id} name={name} expanded={expanded}>
+                    {settings[id] || <PluginSettingsForm plugin={plugin} />}
+                  </FeaturePanel>
                 </div>
               )}
             </div>
