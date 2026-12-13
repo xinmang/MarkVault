@@ -1,5 +1,6 @@
 import { WorkspaceToolbar } from '@/components/layout/WorkspaceToolbar'
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
+import { PublicShareSlugContext } from '@/contexts/PublicShareSlugContext'
 import { useTranslation } from 'react-i18next'
 import { Pin } from 'lucide-react'
 import type { Bookmark } from '@/lib/types'
@@ -42,6 +43,7 @@ const TAGS_CARD_ID = 'tags'
  */
 export function HomeCanvasShell(shell: HomeShellProps) {
   const { t } = useTranslation('plugins')
+  const shareSlug = useContext(PublicShareSlugContext)
   const tags = useShellTags(shell)
   const [panelOpen, setPanelOpen] = useState(false)
   // 画布没有宽度限制，出现在书签里的标签全部成卡片
@@ -121,7 +123,11 @@ export function HomeCanvasShell(shell: HomeShellProps) {
           <ShellListState shell={shell} />
         </div>
       ) : (
-        <InfiniteCanvas storageKey="home" items={items} columnWidth={304} />
+        <InfiniteCanvas
+          storageKey={shareSlug ? `share:${shareSlug.toLowerCase()}` : 'home'}
+          items={items}
+          columnWidth={304}
+        />
       )}
       <ShellTagPanel shell={shell} isOpen={panelOpen} onClose={() => setPanelOpen(false)} />
     </HomeShellRoot>

@@ -28,7 +28,7 @@ const TAG_COUNT = 14
  */
 export function HomeLaunchpadShell(shell: HomeShellProps) {
   const { t, i18n } = useTranslation('plugins')
-  const username = useAuthStore((state) => state.user?.username)
+  const username = useAuthStore((state) => (shell.readOnly ? undefined : state.user?.username))
   const tags = useShellTags(shell)
   const [panelOpen, setPanelOpen] = useState(false)
   const filtering = shell.selectedTags.length > 0 || shell.searchKeyword.trim() !== ''

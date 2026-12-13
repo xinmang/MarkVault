@@ -43,7 +43,7 @@ export interface BookmarkListLayoutProps {
   sortBy: SortOption
   onSortByChange: (sort: SortOption) => void
   visibilityFilter: VisibilityFilter
-  onVisibilityChange: (filter: VisibilityFilter) => void
+  onVisibilityChange?: (filter: VisibilityFilter) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   /** 当前可切换的视图（核心视图加正在运行的布局插件），视图菜单只列这些 */
@@ -287,7 +287,7 @@ function FullScreenContent(props: {
   sortBy: SortOption
   onSortByChange: (sort: SortOption) => void
   visibilityFilter: VisibilityFilter
-  onVisibilityChange: (filter: VisibilityFilter) => void
+  onVisibilityChange?: (filter: VisibilityFilter) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   availableViewModes: readonly ViewMode[]
@@ -414,7 +414,7 @@ function FlowContent(props: {
   sortBy: SortOption
   onSortByChange: (sort: SortOption) => void
   visibilityFilter: VisibilityFilter
-  onVisibilityChange: (filter: VisibilityFilter) => void
+  onVisibilityChange?: (filter: VisibilityFilter) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   availableViewModes: readonly ViewMode[]

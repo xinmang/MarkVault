@@ -37,20 +37,20 @@ export function setStoredViewMode(mode: ViewMode, updatedAt?: number) {
   )
 }
 
-export function useBookmarkFilters() {
+export function useBookmarkFilters({ publicShare = false } = {}) {
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [debouncedSelectedTags, setDebouncedSelectedTags] = useState<string[]>([])
   const [searchKeyword, setSearchKeyword] = useState('')
   const [debouncedSearchKeyword, setDebouncedSearchKeyword] = useState('')
   const [searchMode, setSearchMode] = useState<'bookmark' | 'tag'>('bookmark')
   const [sortBy, setSortBy] = useState<SortOption>('created')
-  const [viewMode, setViewMode] = useState<ViewMode>(() => getStoredViewMode() ?? 'card')
+  const [viewMode, setViewMode] = useState<ViewMode>(() => publicShare ? 'card' : getStoredViewMode() ?? 'card')
   const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>('all')
   const [tagLayout, setTagLayout] = useState<TagLayout>(
-    () => getStoredPreferences()?.tag_layout ?? 'grid',
+    () => publicShare ? 'grid' : getStoredPreferences()?.tag_layout ?? 'grid',
   )
   const [tagSortBy, setTagSortBy] = useState<TagSortPreference>(
-    () => getStoredPreferences()?.tag_sort_by ?? 'usage',
+    () => publicShare ? 'usage' : getStoredPreferences()?.tag_sort_by ?? 'usage',
   )
 
   const tagDebounceTimerRef = useRef<NodeJS.Timeout | null>(null)
@@ -81,9 +81,9 @@ export function useBookmarkFilters() {
   // 以下三个处理函数切换到菜单里选中的目标值并原样返回，方便调用方接着同步到服务器
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode)
-    setStoredViewMode(mode)
+    if (!publicShare) setStoredViewMode(mode)
     return mode
-  }, [])
+  }, [publicShare])
 
   const handleSortChange = useCallback((sort: SortOption) => {
     setSortBy(sort)

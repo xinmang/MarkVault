@@ -23,7 +23,8 @@ interface SearchToolbarProps {
   sortBy: SortOption
   onSortByChange: (sort: SortOption) => void
   visibilityFilter: VisibilityFilter
-  onVisibilityChange: (filter: VisibilityFilter) => void
+  /** 只读分享页不提供可见性切换操作。 */
+  onVisibilityChange?: (filter: VisibilityFilter) => void
   viewMode: ViewMode
   onViewModeChange: (mode: ViewMode) => void
   /** 视图菜单里列出的视图，顺序即菜单顺序 */
@@ -70,19 +71,21 @@ export function SearchToolbar({
           },
         }))}
       />
-      <ToolMenu
-        label={t(`filter.${visibilityFilter}`, visibilityFilter)}
-        icon={<VisibilityIcon filter={visibilityFilter} />}
-        active={visibilityFilter !== 'all'}
-        items={VISIBILITY_FILTERS.map((filter) => ({
-          label: t(`filter.${filter}`, filter),
-          icon: <VisibilityIcon filter={filter} />,
-          selected: filter === visibilityFilter,
-          onClick: () => {
-            if (filter !== visibilityFilter) onVisibilityChange(filter)
-          },
-        }))}
-      />
+      {onVisibilityChange && (
+        <ToolMenu
+          label={t(`filter.${visibilityFilter}`, visibilityFilter)}
+          icon={<VisibilityIcon filter={visibilityFilter} />}
+          active={visibilityFilter !== 'all'}
+          items={VISIBILITY_FILTERS.map((filter) => ({
+            label: t(`filter.${filter}`, filter),
+            icon: <VisibilityIcon filter={filter} />,
+            selected: filter === visibilityFilter,
+            onClick: () => {
+              if (filter !== visibilityFilter) onVisibilityChange(filter)
+            },
+          }))}
+        />
+      )}
       <ToolMenu
         label={t(`viewMode.${viewMode}`, viewMode)}
         icon={<ViewModeIcon mode={viewMode} />}

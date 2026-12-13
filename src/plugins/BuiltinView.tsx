@@ -1,5 +1,12 @@
-import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import {
+  lazy,
+  useContext,
+  type ComponentType,
+  type LazyExoticComponent,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import { PublicShareSlugContext } from '@/contexts/PublicShareSlugContext'
 import { logger } from '@/lib/logger'
 import { useToastStore } from '@/stores/toastStore'
 import { BOOKMARK_LAYOUT_LOADERS, TAG_LAYOUT_LOADERS } from '../../plugins/builtin/layouts/registry'
@@ -35,18 +42,24 @@ function createSlot<Name extends string, Props>(
   return function BuiltinView({ name, children }: SlotProps<Name, Props>) {
     const { t, i18n } = useTranslation('plugins')
     const { directory, ready, safe, loading } = usePlugins()
+    // 分享页只复用随应用编译的首页骨架，不读取账号目录或加载其他插件。
+    const shareSlug = useContext(PublicShareSlugContext)
+    const publicShell = Boolean(shareSlug) && prefix === 'home'
     const View = name && views.get(name)
     if (!View || safe) return children()
     // 旧缓存可能来自其他账号或已停用的插件，不能用它决定是否下载模块。
-    if (loading) return <BuiltinLoading />
+    if (!publicShell && loading) return <BuiltinLoading />
 
     const id = `markvault.${prefix}-${name}`
     const plugin = directory?.plugins.find((item) => item.manifest.id === id)
-    if (!ready || plugin?.origin !== 'builtin' || !isPluginRunning(plugin)) return children()
+    if (!publicShell && (!ready || plugin?.origin !== 'builtin' || !isPluginRunning(plugin)))
+      return children()
 
     const report = (error: Error) => {
       logger.error('内置视图不可用', id, error)
-      const title = pluginDisplayName(plugin, i18n.language)
+      const title = plugin
+        ? pluginDisplayName(plugin, i18n.language)
+        : t(`shells.home.${name}.name`)
       useToastStore.getState().warning(t('viewFallback', { name: title }))
     }
     // 切换视图时重置错误；等待期间不要挂载默认骨架，避免它又加载选中的子布局。

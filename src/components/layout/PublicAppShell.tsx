@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LogIn } from 'lucide-react'
 import { ThemedRoot } from '@/components/layout/ThemedRoot'
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 export function PublicAppShell() {
   const { t } = useTranslation(['common', 'agent'])
   const navigate = useNavigate()
+  const isShare = Boolean(useMatch('/share/:slug'))
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 
   return (
@@ -19,7 +20,7 @@ export function PublicAppShell() {
         right={<HeaderActions publicPage={!isAuthenticated} />}
         trailing={
           isAuthenticated ? (
-            <HeaderSettingsButton />
+            !isShare && <HeaderSettingsButton />
           ) : (
             <button
               type="button"
@@ -34,7 +35,9 @@ export function PublicAppShell() {
         }
       />
 
-      <main className="app-main w-full min-w-0 overflow-x-hidden px-3 sm:px-6">
+      <main
+        className={`app-main w-full min-w-0 overflow-x-hidden ${isShare ? '' : 'px-3 sm:px-6'}`}
+      >
         <div className="mx-auto min-w-0 max-w-full">
           <Outlet />
         </div>

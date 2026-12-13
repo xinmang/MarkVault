@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -248,6 +249,23 @@ func (s *Server) publicBookmarks(w http.ResponseWriter, r *http.Request) error {
 			display[key] = value
 		}
 	}
+	// 只公开内置首页版式的短名称，不读取分享者的插件配置或个人启停记录。
+	disabled, err := all(r, s.db, `SELECT plugin_id FROM plugin_installations WHERE disabled=1 AND plugin_id GLOB 'markvault.home-*'`)
+	if err != nil {
+		return err
+	}
+	hidden := make(map[string]bool, len(disabled))
+	for _, item := range disabled {
+		hidden[str(item["plugin_id"])] = true
+	}
+	shells := []string{}
+	for id := range s.plugins.Builtins {
+		if name, ok := strings.CutPrefix(id, "markvault.home-"); ok && !hidden[id] {
+			shells = append(shells, name)
+		}
+	}
+	sort.Strings(shells)
+	display["home_shells"] = shells
 	payload["preferences"] = display
 	tags, err := all(r, s.db, `SELECT t.id,t.name,t.color,t.icon,t.click_count,COUNT(b.id) AS bookmark_count FROM tags t JOIN bookmark_tags bt ON bt.tag_id=t.id AND bt.user_id=t.user_id JOIN bookmarks b ON b.id=bt.bookmark_id AND b.user_id=t.user_id WHERE t.user_id=? AND t.deleted_at IS NULL AND b.deleted_at IS NULL AND b.is_public=1 GROUP BY t.id ORDER BY bookmark_count DESC,lower(t.name)`, userID(r))
 	if err != nil {

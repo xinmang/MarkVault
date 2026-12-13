@@ -203,7 +203,10 @@ export type PublicDisplayPreferences = Pick<
   | 'experimental_hover_card_secret_clicks'
   | 'experimental_hover_card_shuffle_enabled'
   | keyof MotionPreferences
->
+> & {
+  /** 站点允许公开展示的内置首页版式，不含账号的插件配置。 */
+  home_shells?: string[]
+}
 
 export interface PublicSharePayload {
   profile: {

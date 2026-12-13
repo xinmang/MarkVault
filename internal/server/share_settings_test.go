@@ -1,6 +1,7 @@
 package server
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -54,4 +55,34 @@ func TestShareSettingsRegenerateValidationAndNormalSave(t *testing.T) {
 	check(t, f.request("GET", "/api/public/"+slug, "", nil), 404)
 	check(t, f.request("PUT", path, token, object{"enabled": true}), 200)
 	check(t, f.request("GET", "/api/public/"+slug, "", nil), 200)
+}
+
+func TestPublicShareHomeShells(t *testing.T) {
+	f := setup(t)
+	owner, _ := f.account("share_layouts")
+	check(t, f.request("PUT", "/api/v1/settings/share", owner, object{"enabled": true, "slug": "public-layouts"}), 200)
+	read := func(suffix string) []string {
+		t.Helper()
+		result := data(t, f.request("GET", "/api/public/public-layouts"+suffix, "", nil), 200)
+		values := result["preferences"].(object)["home_shells"].([]any)
+		var names []string
+		for _, value := range values {
+			names = append(names, value.(string))
+		}
+		return names
+	}
+	// 无需分享者逐一启用，也不向访客下发账号插件目录或标签页组版式。
+	want := []string{"canvas", "launchpad", "reader", "tagboard", "topbar"}
+	if got := read(""); !slices.Equal(got, want) {
+		t.Fatalf("分享页版式不完整：%v", got)
+	}
+	const admin = "/api/v1/plugin-admin/markvault.home-reader/"
+	check(t, f.request("POST", admin+"disable", owner, nil), 200)
+	if got := read("?page_size=3"); !slices.Equal(got, []string{"canvas", "launchpad", "tagboard", "topbar"}) {
+		t.Fatalf("全站停用的版式仍可选：%v", got)
+	}
+	check(t, f.request("POST", admin+"allow", owner, nil), 200)
+	if got := read(""); !slices.Equal(got, want) {
+		t.Fatalf("重新启用后版式未恢复：%v", got)
+	}
 }
