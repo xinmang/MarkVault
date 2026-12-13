@@ -53,17 +53,28 @@ type ModelProvider interface {
 	Chat(context.Context, ModelHost, ModelSettings, string, []Message, []Tool) (string, []ModelCall, error)
 	Models(context.Context, ModelHost, ModelSettings) ([]string, error)
 }
+
+// AgentAction 是宿主已验证的待确认操作。来源标识只在宿主内部保存。
+type AgentAction struct {
+	ModelCall
+	Title, Summary                   string
+	Destructive                      bool
+	Token, ExpiresAt, PluginRevision string
+}
+
 type AgentHost struct {
 	Tools        func() ([]Tool, error)
 	Model        func(string, []Message, []Tool) (string, []ModelCall, error)
 	Execute      func(string, map[string]any) (map[string]any, error)
-	Validate     func(any, map[string]any, string) error
-	Confirm      func([]map[string]any) error
+	Validate     func(ModelCall, Tool) error
+	Confirm      func([]ModelCall) ([]AgentAction, error)
 	ErrorMessage func(error) string
 }
 type Agent interface {
 	Chat(context.Context, AgentHost, ModelSettings, []Message, int) (map[string]any, error)
-	Pending(ModelCall, Tool) map[string]any
+	Suggestions(any) (string, []ModelCall, error)
+	Describe(ModelCall, Tool) (summary string, destructive bool)
+	PluginReply(agentID, content string, pending []AgentAction) map[string]any
 }
 type MCPHost struct {
 	Tools        func() ([]Tool, error)

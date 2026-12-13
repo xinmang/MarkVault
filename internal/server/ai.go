@@ -279,35 +279,15 @@ func (s *Server) agentChat(w http.ResponseWriter, r *http.Request) error {
 	if rounds < 1 {
 		rounds = 6
 	}
+	batch := agentConfirmations{server: s, request: r, agentID: "markvault.agent"}
 	result, err := s.bundle.Agent.Chat(ctx, plugin.AgentHost{
-		Tools: func() ([]agentTool, error) { return s.availableTools(r) },
+		Tools: batch.tools,
 		Model: func(system string, messages []conversationMessage, definitions []agentTool) (string, []modelCall, error) {
 			return s.selectedModel(r, settings, system, messages, definitions)
 		},
 		Execute:  func(name string, args object) (object, error) { return s.executeTool(r, name, args, false) },
-		Validate: validateSchema,
-		Confirm: func(pending []object) error {
-			expires := time.Now().UTC().Add(10 * time.Minute).Format(time.RFC3339Nano)
-			err := transaction(ctx, s.db, func(tx *sql.Tx) error {
-				if _, err := tx.ExecContext(ctx, "DELETE FROM agent_pending_actions WHERE user_id=? AND (used_at IS NOT NULL OR expires_at<=?)", userID(r), now()); err != nil {
-					return err
-				}
-				for _, action := range pending {
-					token := auth.ID()
-					encoded, _ := json.Marshal(action["arguments"])
-					if _, err := tx.ExecContext(ctx, `INSERT INTO agent_pending_actions(id,user_id,tool_call_id,tool_name,arguments_json,title,summary,destructive,expires_at,created_at,plugin_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, token, userID(r), action["id"], action["name"], string(encoded), action["title"], action["summary"], action["destructive"], expires, now(), str(action["plugin_revision"])); err != nil {
-						return err
-					}
-					action["confirmation_token"] = token
-					action["expires_at"] = expires
-				}
-				return nil
-			})
-			if err != nil {
-				return err
-			}
-			return nil
-		},
+		Validate: validateAgentCall,
+		Confirm:  batch.save,
 		ErrorMessage: func(err error) string {
 			if e, ok := err.(*httpError); ok {
 				return e.message
@@ -336,18 +316,7 @@ func (s *Server) confirmAgent(w http.ResponseWriter, r *http.Request) error {
 	if input.Token == "" || len(input.Token) > 128 {
 		return problem(400, "缺少有效确认凭证")
 	}
-	var action object
-	err := transaction(r.Context(), s.db, func(tx *sql.Tx) error {
-		var err error
-		action, err = one(r, tx, "SELECT * FROM agent_pending_actions WHERE id=? AND user_id=? AND used_at IS NULL AND expires_at>?", input.Token, userID(r), now())
-		if errors.Is(err, sql.ErrNoRows) {
-			return problem(409, "操作已处理、凭证无效或过期")
-		}
-		if err != nil {
-			return err
-		}
-		return affected(tx.ExecContext(r.Context(), "UPDATE agent_pending_actions SET used_at=? WHERE id=? AND user_id=? AND used_at IS NULL AND expires_at>?", now(), input.Token, userID(r), now()))
-	})
+	action, err := s.consumeAgentConfirmation(r, input.Token)
 	if err != nil {
 		return err
 	}
@@ -358,24 +327,24 @@ func (s *Server) confirmAgent(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	definition, ok := findDefinition(definitions, str(action["tool_name"]))
-	if definition.Revision != str(action["plugin_revision"]) {
+	definition, ok := findDefinition(definitions, action.name)
+	if definition.Revision != action.revision {
 		return problem(409, "插件版本或授权已变更，请重新确认")
 	}
 	if !ok {
 		return problem(400, "不支持的写操作")
 	}
 	args := object{}
-	if err = json.Unmarshal([]byte(str(action["arguments_json"])), &args); err != nil {
+	if err = json.Unmarshal([]byte(action.arguments), &args); err != nil {
 		return err
 	}
 	if definition.Write {
 		args["confirm"] = true
 	}
-	r = r.WithContext(context.WithValue(r.Context(), expectedPluginRevision{}, str(action["plugin_revision"])))
+	r = r.WithContext(context.WithValue(r.Context(), expectedPluginRevision{}, action.revision))
 	result, err := s.executeTool(r, definition.Name, args, true)
 	if err != nil {
 		return err
 	}
-	return success(w, object{"action": object{"name": definition.Name, "title": definition.Title, "summary": action["summary"]}, "result": result, "data_changed": true, "message": definition.Title + "已完成。"})
+	return success(w, object{"action": object{"name": definition.Name, "title": definition.Title, "summary": action.summary}, "result": result, "data_changed": true, "message": definition.Title + "已完成。"})
 }

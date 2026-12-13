@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -153,52 +152,18 @@ func (s *Server) pluginAgentChat(w http.ResponseWriter, r *http.Request, agentID
 	if err != nil {
 		return problem(502, "Agent 插件执行失败")
 	}
-	if result, ok := value.(map[string]any); ok {
-		pending := []object{}
-		definitions, e := s.availableTools(r)
-		if e != nil {
-			return e
-		}
-		if calls, ok := result["calls"].([]any); ok {
-			if len(calls) > 20 {
-				return problem(400, "Agent 插件建议操作过多")
-			}
-			for _, raw := range calls {
-				call, ok := raw.(map[string]any)
-				if !ok {
-					return problem(400, "Agent 插件工具格式无效")
-				}
-				definition, ok := findDefinition(definitions, str(call["name"]))
-				if !ok {
-					return problem(400, "Agent 插件请求了未知工具")
-				}
-				arguments, ok := call["arguments"].(map[string]any)
-				if !ok {
-					return problem(400, "Agent 插件参数格式无效")
-				}
-				if definition.Write {
-					arguments["confirm"] = true
-				}
-				if e = validateSchema(arguments, definition.Schema, "arguments"); e != nil {
-					return e
-				}
-				delete(arguments, "confirm")
-				action := s.bundle.Agent.Pending(modelCall{ID: auth.ID(), Name: definition.Name, Arguments: arguments}, definition)
-				token := auth.ID()
-				expires := time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339Nano)
-				_, e = s.db.ExecContext(r.Context(), `INSERT INTO agent_pending_actions(id,user_id,tool_call_id,tool_name,arguments_json,title,summary,destructive,expires_at,created_at,plugin_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, token, userID(r), action["id"], definition.Name, mustJSON(arguments), action["title"], action["summary"], action["destructive"], expires, now(), definition.Revision)
-				if e != nil {
-					return e
-				}
-				action["confirmation_token"] = token
-				action["expires_at"] = expires
-				pending = append(pending, action)
-			}
-		}
-		return success(w, object{"message": object{"role": "assistant", "content": str(result["content"])}, "pending_actions": pending, "model": agentID})
+	content, calls, err := s.bundle.Agent.Suggestions(value)
+	if err != nil {
+		return problem(400, err.Error())
 	}
-	return success(w, object{"message": object{"role": "assistant", "content": fmt.Sprint(value)}, "pending_actions": []object{}, "model": agentID})
+	batch := agentConfirmations{server: s, request: r, agentID: st.Manifest.ID}
+	actions, err := batch.save(calls)
+	if err != nil {
+		return err
+	}
+	return success(w, s.bundle.Agent.PluginReply(agentID, content, actions))
 }
+
 func (s *Server) pluginToolCall(w http.ResponseWriter, r *http.Request) error {
 	if err := jwtOnly(r); err != nil {
 		return err
