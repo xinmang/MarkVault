@@ -1,6 +1,6 @@
 # Go 后端部署与旧版本数据迁移
 
-MarkVault 只有一个后端：Go 程序同时提供 API、SQLite、本地对象存储和前端静态资源。Api 端口、静态资源和数据目录都由同一个进程管理，不需要 Wrangler、workerd 或其他运行时。
+MarkVault 只有一个后端：Go 程序同时提供 API、SQLite、本地对象存储和前端静态资源。API 端口、静态资源和数据目录都由同一个进程管理。核心功能与原生内置插件无需额外运行时。带 `server` 入口的插件需要 Deno **2.9.8**，由 Go 服务按需启动。
 
 | 项目           | 默认值                                         |
 | -------------- | ---------------------------------------------- |
@@ -109,7 +109,7 @@ docker compose stop app
 
 ## 拉取 GitHub 自动构建的镜像
 
-推送 `main` 分支、推送 `v*` 标签或手动运行 GitHub Actions 工作流，都会触发镜像发布。工作流先完成前端与 Go 检查，再构建 `linux/amd64`、`linux/arm64` 镜像并验证启动、健康接口和首页。
+推送 `main` 分支、推送 `v*` 标签或手动运行 GitHub Actions 工作流，都会触发镜像发布。工作流先完成前端与 Go 检查，再按摘要暂存 `linux/amd64`、`linux/arm64` 多架构镜像。每种架构使用只读根文件系统、可写的 `/tmp` 和独立的空数据卷，依次检查服务健康状态、首页、真实脚本插件的安装与调用，以及镜像版本。两种架构都通过后才更新版本、提交和 `latest` 等标签。
 
 - 跟随最新构建：`ghcr.io/xinmang/markvault:latest`。
 - 固定版本：`ghcr.io/xinmang/markvault:1.2.3`（也可用 `1.2`、`1`），或使用摘要。
@@ -139,11 +139,23 @@ $env:MARKVAULT_IMAGE = "markvault:local"
 docker compose up -d --build --wait
 ```
 
-`Dockerfile` 使用 `NODE_IMAGE=node:24-bookworm-slim` 构建前端，`GO_IMAGE=golang:1.27.4-bookworm` 编译 Go 程序与迁移工具，`RUNTIME_IMAGE=debian:bookworm-slim` 作为运行镜像；运行镜像只含 Go 可执行程序、静态资源和 CA 证书，以非 root 用户启动并使用程序内置健康检查。不要用本地构建错误覆盖生产镜像标签。
+`Dockerfile` 使用 `NODE_IMAGE=node:24-bookworm-slim` 构建前端，`GO_IMAGE=golang:1.27.4-bookworm` 编译 Go 程序与迁移工具，`RUNTIME_IMAGE=debian:bookworm-slim` 作为运行镜像。构建时还需要从 GitHub Releases 下载目标架构的 Deno 2.9.8 归档并校验 SHA-256。运行镜像包含 Go 程序、静态资源、CA 证书和 `/usr/local/bin/deno`，以非 root 用户启动。请给本地构建使用独立标签。
+
+### 内网 MCP 和图床
+
+Compose 将 `.env` 的 `MARKVAULT_PLUGIN_PRIVATE_TARGETS` 传给应用，默认留空。需要访问私有服务时，按实际使用的 HTTPS 来源填写完整的协议、主机和可选端口，不带路径或末尾斜杠。多个来源用逗号分隔。修改后运行 `docker compose up -d` 让容器采用新配置。该选项不适用于目录下载或第三方脚本的网络请求。
+
+### 检查脚本插件运行时
+
+标准镜像通过 `MARKVAULT_DENO_PATH` 指定 Deno。可用 `docker compose exec app /usr/local/bin/deno --version` 检查版本。Go 服务启动时最多等待 10 秒检查 Deno 版本。版本不符或探测超时，核心服务仍可启动，脚本插件显示不可用。修复路径或版本后需重启服务。脚本进程还需在 `/tmp` 下创建临时目录，使用只读根文件系统时保留 Compose 的 `/tmp` 临时挂载。
+
+`/api/v1/health` 只检查核心服务。登录后可通过 `GET /api/v1/plugins` 的 `data.runtimeAvailable` 查看启动探测结果。镜像工作流还会运行 `python3 scripts/test-plugin-runtime.py --url http://127.0.0.1:18787` 验证实际调用。**仅对全新、可丢弃的本地测试实例运行此命令**，脚本会注册首个账号并安装插件。
 
 ### 离线预构建（保留方案）
 
-Docker Hub 无法访问时，可用本机 Go 与 pnpm 构建 Linux 静态程序和前端，再打包为 `scratch` 镜像。方案保留在 `scripts/build-go-docker.ps1` 和 `docker/Dockerfile.go-prebuilt`，**不依赖任何旧 Node 后端镜像**。
+**`scratch` 镜像不支持服务端脚本插件。** 它不含 Deno、动态加载器和共享库，单独复制 Linux GNU 版 Deno 也无法运行。核心功能与原生内置插件仍可使用。需要服务端脚本的离线环境，可在联网机器上用 `docker image save` 导出与目标架构一致的标准镜像，再在目标机上用 `docker image load` 导入。
+
+仅需核心功能时，可用本机 Go 与 pnpm 构建 Linux 静态程序和前端，再通过 `docker/Dockerfile.go-prebuilt` 打包。请先准备好 Go 工具链、Go 模块、前端依赖和支持 BuildKit 的 Docker。完全离线时，若依赖已在本地缓存，可给下方 `pnpm install` 加上 `--offline`。
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -152,7 +164,7 @@ $env:MARKVAULT_IMAGE = "markvault:go"
 docker compose up -d --no-build --wait
 ```
 
-CA 证书需通过 `-CertificatesFile` 或 `-CertificatesContainer` 明确指定（也可用 `docker cp` 从任意含证书的镜像获取）。脚本默认使用 `go`，未找到时尝试 `.data/tools/go/bin/go.exe`，可用 `-GoExecutable` 指定。默认目标 `linux/amd64`，ARM64 主机传 `-Architecture arm64`。构建缓存保存在 `.data/go-image-*`，不含数据库和实例密钥。
+CA 证书来源二选一，传入 `-CertificatesFile` 指定可信 CA 证书包，或传入 `-CertificatesContainer` 指定已有的可信容器，脚本会复制容器内的 `/etc/ssl/certs/ca-certificates.crt`。脚本默认使用 `go`，未找到时尝试 `.data/tools/go/bin/go.exe`，可用 `-GoExecutable` 指定。默认目标 `linux/amd64`，ARM64 主机传 `-Architecture arm64`。构建缓存保存在 `.data/go-image-*`，不含数据库和实例密钥。
 
 `scratch` 镜像没有 shell，因此不能用于 `scripts/prepare-go-data.ps1`；需要脚本调整权限时请改用普通 Debian 运行镜像。
 
@@ -189,7 +201,7 @@ Compose 会读取仓库 `.env`。主要变量：
 
 `JWT_SECRET`、`ENCRYPTION_KEY` 默认从数据目录的 `config/runtime.env` 读取或自动生成；环境变量中的同名值优先。迁移时必须与原实例保持一致，否则原有令牌或加密配置会失效。完整配置见 `internal/config/config.go`。
 
-直接运行 Go 程序时不会读取仓库 `.env`，需要显式导出环境变量。数据目录默认 `.data/go`，前端目录 `MARKVAULT_WEB_DIR` 默认 `dist`，监听地址 `MARKVAULT_ADDR` 默认 `:8787`（`PORT` 默认 `8787`）：
+直接运行 Go 程序时不会读取仓库 `.env`，如需脚本插件，请按[插件文档](plugins.md)安装 Deno 2.9.8 并设置 `MARKVAULT_DENO_PATH`。其他配置需要显式导出环境变量。数据目录默认 `.data/go`，前端目录 `MARKVAULT_WEB_DIR` 默认 `dist`，监听地址 `MARKVAULT_ADDR` 默认 `:8787`（`PORT` 默认 `8787`）：
 
 ```powershell
 pnpm build      # 先生成 dist/；pnpm start 与 pnpm dev:api 都只执行 go run，不会构建前端

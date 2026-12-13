@@ -50,10 +50,15 @@ jobs:
     # 在 26.04 上会直接报 "Playwright does not support chromium on ubuntu26.04-x64"。
     # 因此固定到 24.04；升级 Playwright 到支持 26.04 的版本后可恢复 ubuntu-latest。
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 验证 Compose 配置及插件环境变量
+        run: |
+          docker compose --env-file .env.example config --quiet
+          MARKVAULT_PLUGIN_PRIVATE_TARGETS=https://mcp.example.invalid:8443 docker compose --env-file .env.example config --format json \
+            | jq -e '.services.app.environment.MARKVAULT_PLUGIN_PRIVATE_TARGETS == "https://mcp.example.invalid:8443"'
       - name: 安装 Go
         uses: actions/setup-go@v5
         with:
@@ -84,17 +89,24 @@ jobs:
         run: go test ./...
         env:
           MARKVAULT_DENO_PATH: ${{ github.workspace }}/.data/tools/deno/deno
+      - name: 脚本宿主与 MCP 订阅竞态检查
+        env:
+          MARKVAULT_DENO_PATH: ${{ github.workspace }}/.data/tools/deno/deno
+        run: |
+          go test -race -count=1 ./internal/plugin ./internal/server \
+            -run '^Test(SessionHostPipeClosed|SessionPeriodicTask|HookConcurrentInstall|PluginIdle|SiteMCPWatch)'
       - name: 漏洞扫描
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
           govulncheck ./...
-      - name: 浏览器插件集成测试
+      - name: 插件进程重启与浏览器集成测试
         run: |
           pnpm install --frozen-lockfile
           pnpm build
           npm install --prefix .data/plugin-browser --no-save --ignore-scripts playwright@1.56.1
           node .data/plugin-browser/node_modules/playwright/cli.js install --with-deps chromium
           go build -o .data/plugin-browser/markvault ./cmd/markvault
+          MARKVAULT_DENO_PATH=$PWD/.data/tools/deno/deno python3 scripts/test-plugin-runtime.py --executable .data/plugin-browser/markvault
           MARKVAULT_ADDR=127.0.0.1:18787 MARKVAULT_DATA_DIR=$PWD/.data/plugin-browser/instance MARKVAULT_DENO_PATH=$PWD/.data/tools/deno/deno .data/plugin-browser/markvault >.data/plugin-browser/server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT

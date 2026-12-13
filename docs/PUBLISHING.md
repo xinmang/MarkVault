@@ -18,7 +18,7 @@
 3. 执行 Go 检查（工具链以 `go.mod` 为准，当前 1.27.4）：
 
    ```bash
-   gofmt -l cmd internal
+   gofmt -l cmd internal plugins
    go build ./...
    go vet ./...
    go test ./...
@@ -39,13 +39,13 @@
    docker compose --env-file .env.example config --quiet
    ```
 
-6. 提交并推送 `main`，由 [`.github/workflows/docker-image.yml`](../.github/workflows/docker-image.yml) 先用可复用工作流运行代码检查，再用根目录 `Dockerfile` 构建 `linux/amd64`、`linux/arm64` 镜像并逐架构冒烟（启动容器、`/api/v1/health` 返回 `backend=go`、首页包含构建脚本、镜像版本标签与 `version` 一致）。
+6. 提交并推送 `main`，由 [`.github/workflows/docker-image.yml`](../.github/workflows/docker-image.yml) 先用可复用工作流运行代码检查，再用根目录 `Dockerfile` 构建 `linux/amd64`、`linux/arm64` 镜像并按摘要暂存。每个架构都要在全新容器中验证健康接口、前端首页、离线插件安装、Deno 工具调用与镜像版本。通过后才为同一索引添加正式标签。
 7. 工作流结束后核对两架构是否都在、`x.y.z` / `x.y` / `x` / `latest` / `sha-<提交>` 标签是否齐全、`/api/v1/health` 与首页是否正常；生产部署应固定明确版本标签，必要时改为固定镜像摘要。
 8. 需要发布正式版本时推送与 `package.json` 一致的 `v*` 标签（例如 `v0.1.1`），标签名与版本不一致会被拒绝。
 
 ### 版本覆盖规则
 
-- 普通 `main` 推送时，工作流先检查 `<镜像>:<version>` 是否已存在；已存在则失败，要求先提升 `version`。
+- 普通 `main` 推送时，工作流在更新标签前检查 `<镜像>:<version>` 是否已存在。已发布或查询状态不明确都会停止更新标签。
 - 推送 `v*` 标签触发或手动运行工作流并勾选 `republish=true` 时允许覆盖同一版本号，用于重新发布。覆盖会同时移动 `x.y.z`、`x.y`、`x` 与 `latest` 标签，生产固定了摘要的实例不受影响。
 - 因此版本号不是绝对不可覆盖，而是“普通 `main` 推送默认拒绝，标签触发和手动重发是例外”。
 

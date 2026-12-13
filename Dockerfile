@@ -27,7 +27,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/markvault ./cmd/markvault \
     && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/markvault-migrate ./cmd/markvault-migrate
 
-FROM ${RUNTIME_IMAGE} AS deno-build
+# 只下载和解压目标架构的归档，无需在此阶段模拟执行目标架构。
+FROM --platform=$BUILDPLATFORM ${RUNTIME_IMAGE} AS deno-build
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip \
     && case "$TARGETARCH" in \
@@ -40,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 FROM ${RUNTIME_IMAGE} AS runtime
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 markvault \
     && useradd --uid 1000 --gid 1000 --no-create-home --shell /usr/sbin/nologin markvault \
@@ -50,9 +51,10 @@ WORKDIR /app
 ENV PORT=8787 \
     MARKVAULT_DATA_DIR=/data \
     MARKVAULT_WEB_DIR=/app/dist \
+    MARKVAULT_DENO_PATH=/usr/local/bin/deno \
     ENVIRONMENT=production
 COPY --from=go-build /out/markvault /out/markvault-migrate /app/
-COPY --from=deno-build /out/deno /usr/local/bin/deno
+COPY --from=deno-build --chmod=0755 /out/deno /usr/local/bin/deno
 COPY --from=web-build --chown=1000:1000 /app/dist /app/dist
 USER 1000:1000
 EXPOSE 8787
