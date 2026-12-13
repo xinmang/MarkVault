@@ -2888,8 +2888,23 @@ function createEngine(): GlassEngine | null {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
-    for (const v of views) v.dirty = true
+    for (const v of views) {
+      v.dirty = true
+      v.repaint = true
+    }
     wake()
+  }
+  const flushNow = () => {
+    if (dead) return
+    if (raf) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    for (const v of views) {
+      v.dirty = true
+      v.repaint = true
+    }
+    frame(performance.now())
   }
 
   window.addEventListener(
@@ -3104,12 +3119,21 @@ function createEngine(): GlassEngine | null {
     },
     true,
   )
-  // Theme switches (class="dark", data-theme, color-scheme) re-read every colour.
+  // Theme switches (class="dark", data-theme, color-scheme, palette) re-read every colour.
   new MutationObserver(invalidateAll).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['class', 'data-theme', 'style'],
+    attributeFilter: [
+      'class',
+      'data-theme',
+      'data-color-theme',
+      'data-lg-background',
+      'data-lg-material',
+      'data-custom-icon-bg',
+      'style',
+    ],
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
+  window.addEventListener('markvault:theme-sync', flushNow)
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true })

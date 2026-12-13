@@ -994,9 +994,14 @@ export function createMorph(matchWidth: boolean, opening: GlassPopupOpening, fro
     if (!host || !engine) return
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
-    let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
-    cover = TINT
+    const customTint = getComputedStyle(host).getPropertyValue('--glass-tint').trim()
+    const resolvedTint = customTint ? engine.resolveColor(customTint) : null
+    const surfLight = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
+    const tc: Rgb = resolvedTint ? [resolvedTint[0], resolvedTint[1], resolvedTint[2]] : surfLight ? [1, 1, 1] : [0, 0, 0]
+    let light = 0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2] > 0.5
+    const solidMaterial = document.documentElement.getAttribute('data-lg-material') === 'tinted'
+    tint = tc
+    cover = solidMaterial ? 1 : TINT
     cardCover = light ? CARD.tint : CARD.darkTint
     cardTint = light ? [1, 1, 1] : CARD.dark
     if ('glassFill' in host.dataset) {
@@ -1260,7 +1265,11 @@ export function createMorph(matchWidth: boolean, opening: GlassPopupOpening, fro
         return stepSwell(dt, snap) || morphing
       },
       lens: (refresh) => {
-        if (refresh) readColours()
+        if (refresh) {
+          readColours()
+          page.stale = true
+          page.key = ''
+        }
         const s = shape()
         if (!s) return null
         carry(s)
@@ -1423,7 +1432,11 @@ export function createMorph(matchWidth: boolean, opening: GlassPopupOpening, fro
       choices: grows,
       step: () => moving,
       lens: (refresh) => {
-        if (refresh) readColours()
+        if (refresh) {
+          readColours()
+          page.stale = true
+          page.key = ''
+        }
         const s = shape()
         if (!s?.c || (s.t < 0.004 && !isOpen())) {
           panelDrawn = false

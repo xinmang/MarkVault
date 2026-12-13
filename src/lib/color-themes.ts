@@ -13,6 +13,11 @@ export function normalizeHexColor(value: unknown): string {
     : DEFAULT_CUSTOM_COLOR
 }
 
+/** 规范化可选的六位十六进制色值，无效或未设置时返回 null（沿用当前配色方案）。 */
+export function normalizeOptionalHexColor(value: unknown): string | null {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null
+}
+
 const toChannels = (color: string) =>
   [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16))
 

@@ -25,6 +25,8 @@ export function toggleThemeWithTransition(origin?: { x: number; y: number }): vo
     // 同步提交 React 更新，保证浏览器截取“新画面”时主题已经生效
     flushSync(() => useThemeStore.getState().toggleTheme())
     root.setAttribute('data-theme', useThemeStore.getState().theme)
+    // 立即同步重绘液态玻璃 WebGL 画布，避免视图过渡快照截到旧主题背景色
+    if (typeof Event === 'function') window.dispatchEvent?.(new Event('markvault:theme-sync'))
   }
 
   if (typeof document.startViewTransition !== 'function' || !motionAllowed(root)) {

@@ -73,10 +73,11 @@ export function UrlPrivacyPanel({
             min="1"
             max="12"
             value={strength}
+            style={{ '--lg-range-progress': `${((strength - 1) / 11) * 100}%` } as CSSProperties}
             onChange={(event) =>
               onChange({ experimental_url_privacy_strength: Number(event.target.value) })
             }
-            className="w-full accent-primary"
+            className="lg-range w-full accent-primary"
           />
         </label>
 

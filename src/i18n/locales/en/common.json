@@ -144,7 +144,9 @@
       "violet": "Refined violet",
       "custom": "Custom"
     },
-    "customColor": "Custom color"
+    "customColor": "Custom color",
+    "iconBgColor": "Icon background",
+    "relatedTagColor": "Suggested tag text"
   },
   "upload": {
     "dropToUpload": "Drop to upload",

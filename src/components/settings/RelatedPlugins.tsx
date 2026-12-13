@@ -137,6 +137,7 @@ export function RelatedPlugins({
               className="settings-plugin-entry"
               data-plugin-id={id}
               data-enabled={isEnabled(plugin)}
+              data-expanded={expanded}
             >
               <div className="settings-plugin-row">
                 <span className="settings-plugin-icon">

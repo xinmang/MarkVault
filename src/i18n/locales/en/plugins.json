@@ -173,8 +173,13 @@
     "s3KeysEmpty": "Enter dedicated credentials with object upload and read permissions",
     "keyRetention": "Existing private-bucket images retain encrypted read credentials from upload time. Revoking the old key at the storage service will prevent those images from loading. Their read credentials are removed when the corresponding images are deleted here."
   },
-  "paletteSettingsHint": "The palette and custom accent color are saved in this browser right away and stay the same across light and dark mode. Turning this off shows the default colour; turning it back on restores your choice.",
+  "paletteSettingsHint": "The palette, custom accent color and icon background color are saved in this browser right away and stay the same across light and dark mode. Turning this off shows the default colour; turning it back on restores your choice.",
   "customPaletteColor": "Custom accent color",
+  "paletteIconBgColor": "Icon background",
+  "paletteRelatedTagColor": "Suggested tag text",
+  "paletteRelatedTagPreview": "Suggested tag",
+  "paletteIconBgAuto": "Following palette accent",
+  "paletteIconBgReset": "Follow palette",
   "themeTransitionHint": "Controls the reveal animation when switching between light and dark mode; it does not change the palette. With this off you can still switch modes. The animation is also skipped when interface motion is off or the system asks for reduced motion.",
   "currentLightMode": "Current: light mode",
   "currentDarkMode": "Current: dark mode",
@@ -223,7 +228,22 @@
     "liquid-glass": {
       "background": {
         "ambient": "Ambient gradient",
+        "mesh": "Prism mesh",
         "solid": "Solid color"
+      },
+      "material": {
+        "auto": "Auto",
+        "clear": "Clear",
+        "tinted": "Tinted"
+      },
+      "tempo": {
+        "default": "Spring",
+        "quick": "Quick"
+      },
+      "bendMode": {
+        "bezel": "Bezel",
+        "edge": "Edge",
+        "radial": "Radial"
       }
     },
     "ascii": {
@@ -413,7 +433,19 @@
   "instanceDisabled": "Disabled by administrator",
   "asciiOptions": "ASCII terminal options",
   "liquidGlass": {
-    "options": "Liquid Glass options"
+    "options": "Liquid Glass options",
+    "preview": {
+      "label": "Live optics preview",
+      "hint": "Changes to frost, refraction, dispersion, or material preview live below before saving.",
+      "clearButton": "Clear glass",
+      "tintedButton": "Tinted action",
+      "tabsLabel": "Preview travelling lens",
+      "tabOptics": "Optics",
+      "tabMotion": "Spring",
+      "tabTint": "Tint",
+      "liveToggle": "Specular",
+      "draftBadge": "Preview"
+    }
   },
   "canvas": {
     "label": "Infinite canvas. Drag to pan, hold Ctrl and scroll to zoom, arrow keys to move",

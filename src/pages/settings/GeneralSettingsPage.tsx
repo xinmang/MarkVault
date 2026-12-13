@@ -58,6 +58,7 @@ import {
 import { MOTION_PREFERENCE_KEYS, resolveMotionSettings } from '@/lib/motion'
 import { resolveOceanBackground, resolveOceanBackgroundScope } from '@/lib/ocean-background'
 
+import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
 import { mergePreferencesDraft } from '@/lib/preferences-draft'
 
 const EDITABLE_PREFERENCE_KEYS: (keyof UserPreferences)[] = [
@@ -368,17 +369,16 @@ export function GeneralSettingsPage() {
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <LiquidGlassButton
+            tone="danger"
             onClick={handleLogout}
-            className="btn btn-ghost btn-sm lg-feedback flex items-center gap-2 text-error hover:bg-error/10 flex-shrink-0"
-            data-lg-tone="danger"
+            className="btn btn-ghost btn-sm min-h-10 lg-feedback flex items-center gap-2 text-error hover:bg-error/10 flex-shrink-0"
             title={t('action.logout')}
             aria-label={t('action.logout')}
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">{t('action.logout')}</span>
-          </button>
+          </LiquidGlassButton>
         </div>
       </div>
 

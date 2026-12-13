@@ -32,24 +32,28 @@
 }
 
 @media (min-width: 1024px) {
+  .workspace-shell--side {
+    --workspace-sidebar-inset: 0.75rem;
+  }
+
   .workspace-shell--left {
-    padding-left: var(--workspace-sidebar-width);
+    padding-left: calc(var(--workspace-sidebar-width) + var(--workspace-sidebar-inset));
   }
 
   .workspace-shell--right {
-    padding-right: var(--workspace-sidebar-width);
+    padding-right: calc(var(--workspace-sidebar-width) + var(--workspace-sidebar-inset));
   }
 
-  /* 覆盖主题自己的页头高度与浮动外边距，侧边模式统一贴合视口。 */
+  /* 覆盖主题自己的页头高度与浮动外边距，侧边模式保持四周圆弧悬浮面板，与顶部圆角导航视觉一致。 */
   :root .workspace-shell--side > .shell-header {
     position: fixed;
-    inset-block: 0;
+    inset-block: var(--workspace-sidebar-inset);
     width: var(--workspace-sidebar-width);
-    height: 100dvh !important;
+    height: calc(100dvh - var(--workspace-sidebar-inset) * 2) !important;
     margin: 0;
     padding: 1.25rem 1rem;
-    border-radius: 0;
-    border-bottom-width: 0 !important;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
     flex-direction: column;
     align-items: stretch;
     gap: 1.25rem;
@@ -57,20 +61,18 @@
   }
 
   :root .workspace-shell--left > .shell-header {
-    left: 0;
+    left: var(--workspace-sidebar-inset);
     right: auto;
-    border-right: 1px solid var(--border);
   }
 
   :root .workspace-shell--right > .shell-header {
-    right: 0;
+    right: var(--workspace-sidebar-inset);
     left: auto;
-    border-left: 1px solid var(--border);
   }
 
   .workspace-resize-handle {
     position: absolute;
-    inset-block: 0;
+    inset-block: 1.25rem;
     width: 12px;
     z-index: 10;
     cursor: col-resize;

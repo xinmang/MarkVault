@@ -370,6 +370,36 @@ html {
   cursor: pointer;
 }
 
+.color-theme-menu__custom-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.color-theme-menu__reset {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.color-theme-menu__reset:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+  background: var(--muted);
+}
+
 .settings-toggle {
   position: relative;
   display: inline-flex;

@@ -250,14 +250,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 
-/* 恢复默认值是次要操作，靠右放置并弱化 */
-.plugin-form__reset {
+.plugin-form__primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-left: auto;
+}
+
+/* 恢复默认值是次要操作，靠左弱化，与右侧主操作保持足够间距 */
+.plugin-form__reset {
   color: var(--muted-foreground);
 }
 

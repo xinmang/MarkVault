@@ -44,7 +44,8 @@ export function ShellHeader({
 
   return (
     <header id={id} className="shell-header lg-surface h-16 sm:h-20 sticky top-0 z-50 backdrop-filter backdrop-blur-xl bg-card/80 border-b border-border/50 shadow-float flex items-center">
-      <LiquidGlassSurface />
+      {/* 固定着色参考高度，避免侧边停靠时整屏高度把阴影和倒角光影等比放大 */}
+      <LiquidGlassSurface restHeight={80} />
       <div className="shell-header-inner mx-auto flex w-full min-w-0 max-w-full items-center justify-between gap-2 px-3 sm:px-6">
         <div className="shell-header-brand flex min-w-0 items-center gap-2 sm:gap-3">
           <button

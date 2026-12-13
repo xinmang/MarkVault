@@ -88,6 +88,7 @@
       .card:not(
         .bookmark-card,
         .settings-page-shell,
+        .settings-page-heading,
         .lg-surface,
         .animate-pulse,
         .animate-fade-in,
@@ -108,15 +109,23 @@
     .layout-rows,
     .bookmark-minimal-table
   ) {
-  animation: lg-enter-block calc(460ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
-  animation-delay: calc(var(--lg-enter-i, 0) * 46ms * var(--motion-speed, 1));
+  animation: lg-enter-block
+    calc(420ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1))
+    var(--lg-ease) backwards;
+  animation-delay: calc(
+    var(--lg-enter-i, 0) * 40ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1)
+  );
 }
 
-/* 块里的条目带一点回弹，依次跟上。 */
+/* 块里的条目带一点回弹，依次跟上；侧栏导航不做入场跳动。 */
 :root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
-  :where(.settings-item, .settings-nav-item, .todo-sidebar .group.bg-card) {
-  animation: lg-enter-item calc(440ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
-  animation-delay: calc(min(var(--lg-enter-i, 0), 6) * 30ms * var(--motion-speed, 1));
+  :where(.settings-item, .todo-sidebar .group.bg-card) {
+  animation: lg-enter-item
+    calc(400ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1))
+    var(--lg-spring) backwards;
+  animation-delay: calc(
+    min(var(--lg-enter-i, 0), 6) * 26ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1)
+  );
 }
 
 :root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
@@ -127,18 +136,32 @@
     .pshell-tile,
     .agent-suggestions > button
   ) {
-  animation: lg-enter-chip calc(440ms * var(--motion-speed, 1)) var(--lg-spring) backwards;
-  animation-delay: calc(min(var(--lg-enter-i, 0), 6) * 30ms * var(--motion-speed, 1));
+  animation: lg-enter-chip
+    calc(400ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1))
+    var(--lg-spring) backwards;
+  animation-delay: calc(
+    min(var(--lg-enter-i, 0), 6) * 26ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1)
+  );
 }
 
 :root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])
   :where(
     .settings-category-heading,
-    .settings-page-shell,
     .plugins-heading,
     .app-main h1:not(.viz-root *)
   ) {
-  animation: lg-enter-fade calc(360ms * var(--motion-speed, 1)) var(--lg-ease) backwards;
+  animation: lg-enter-fade
+    calc(320ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1))
+    var(--lg-ease) backwards;
+}
+
+/* 瓦片式设置面板展开时从 2px 模糊平滑淡入（对齐 GlassAccordion variant="tiles"）。 */
+:root[data-experimental-ui='liquid-glass'][data-motion='on']
+  .settings-plugin-entry[data-expanded='true']
+  > .settings-plugin-panel {
+  animation: lg-enter-fade
+    calc(280ms * var(--motion-speed, 1) * var(--lg-tempo-scale, 1))
+    var(--lg-ease) backwards;
 }
 
 :root[data-experimental-ui='liquid-glass'][data-motion='on']:not([data-motion-entrance='none'])

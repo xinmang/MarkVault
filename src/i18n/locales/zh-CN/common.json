@@ -144,7 +144,9 @@
       "violet": "雅致紫",
       "custom": "自定义"
     },
-    "customColor": "自定义颜色"
+    "customColor": "自定义颜色",
+    "iconBgColor": "图标背景色",
+    "relatedTagColor": "待选标签文字"
   },
   "upload": {
     "dropToUpload": "松开以上传文件",

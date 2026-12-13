@@ -80,7 +80,7 @@ export function SearchBar({
         trigger={
           <button
             type="button"
-            className={`${MENU_BUTTON_CLASS} lg-feedback bg-card`}
+            className={`${MENU_BUTTON_CLASS} lg-feedback`}
             data-lg-tone="neutral"
             title={currentSortLabel}
             aria-label={currentSortLabel}

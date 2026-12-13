@@ -168,10 +168,11 @@ export function TagHeatPanel({
               max="100"
               step="5"
               value={intensity}
+              style={{ '--lg-range-progress': `${((intensity - 20) / 80) * 100}%` } as CSSProperties}
               onChange={(event) =>
                 onChange({ experimental_tag_heat_intensity: Number(event.target.value) })
               }
-              className="w-full accent-primary"
+              className="lg-range w-full accent-primary"
             />
           </label>
         </div>

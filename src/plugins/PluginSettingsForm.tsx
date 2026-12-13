@@ -5,7 +5,11 @@ import { Toggle } from '@/components/common/Toggle'
 import { pluginAPI } from './api'
 import { usePlugins } from './context'
 import { localizedText, pluginShortId } from './localize'
-import { LiquidGlassButton } from '../../plugins/builtin/liquid-glass/LiquidGlass'
+import {
+  LiquidGlassButton,
+  LiquidGlassNavLens,
+} from '../../plugins/builtin/liquid-glass/LiquidGlass'
+import { useLiquidGlassTheme } from '../../plugins/builtin/liquid-glass/context'
 import '@/styles/plugin-settings.css'
 
 type Config = Record<string, unknown>
@@ -184,6 +188,7 @@ interface PluginSettingsFormProps {
 export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsFormProps) {
   const { t, i18n } = useTranslation('plugins')
   const { refresh } = usePlugins()
+  const glass = useLiquidGlassTheme()
   const baseId = useId()
   const id = plugin.manifest.id
   const schema = plugin.manifest.settings
@@ -288,24 +293,35 @@ export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsForm
       case 'segmented':
         return (
           <div className="plugin-form__segmented" role="radiogroup" {...labelled}>
-            {field.options!.map((option) => (
-              <label
-                key={option}
-                className="plugin-form__segment"
-                data-checked={value === option}
-                data-disabled={locked}
-              >
-                <input
-                  type="radio"
-                  name={baseId + field.name}
-                  value={option}
-                  checked={value === option}
-                  disabled={locked}
-                  onChange={() => change(field.name, option)}
-                />
-                <span>{optionLabel(field, option)}</span>
-              </label>
-            ))}
+            {glass && (
+              <LiquidGlassNavLens
+                value={typeof value === 'string' ? value : null}
+                disabled={locked}
+              />
+            )}
+            {field.options!.map((option) => {
+              const checked = value === option
+              return (
+                <label
+                  key={option}
+                  className="plugin-form__segment"
+                  data-glass-option={glass ? '' : undefined}
+                  data-checked={checked}
+                  data-disabled={locked}
+                >
+                  <input
+                    type="radio"
+                    name={baseId + field.name}
+                    value={option}
+                    checked={checked}
+                    disabled={locked}
+                    onChange={() => change(field.name, option)}
+                  />
+                  {glass && checked && <span data-glass-highlight="" aria-hidden="true" />}
+                  <span>{optionLabel(field, option)}</span>
+                </label>
+              )
+            })}
           </div>
         )
       case 'select':
@@ -504,37 +520,37 @@ export function PluginSettingsForm({ plugin, onDraftChange }: PluginSettingsForm
         </p>
       )}
       <div className="plugin-form__actions">
-        {dirty && (
-          <>
-            <LiquidGlassButton
-              tone="primary"
-              className="btn btn-sm btn-primary"
-              disabled={locked || invalid.length > 0}
-              onClick={() => void save()}
-            >
-              {t(busy ? 'form.saving' : 'form.save')}
-            </LiquidGlassButton>
-            <LiquidGlassButton
-              className="btn btn-sm btn-secondary"
-              disabled={busy}
-              onClick={() => reset(null)}
-            >
-              {t('form.revert')}
-            </LiquidGlassButton>
-          </>
-        )}
-        {notice && !dirty && (
-          <p role="status" className="plugin-form__status">
-            {t('form.saved')}
-          </p>
-        )}
         <LiquidGlassButton
-          className="btn btn-sm btn-ghost plugin-form__reset"
+          className="btn btn-sm btn-ghost plugin-form__reset min-h-10"
           disabled={locked || atDefaults}
           onClick={() => reset(defaults)}
         >
           {t('form.restoreDefaults')}
         </LiquidGlassButton>
+        {notice && !dirty && (
+          <p role="status" className="plugin-form__status">
+            {t('form.saved')}
+          </p>
+        )}
+        {dirty && (
+          <div className="plugin-form__primary-actions">
+            <LiquidGlassButton
+              className="btn btn-sm btn-secondary min-h-10"
+              disabled={busy}
+              onClick={() => reset(null)}
+            >
+              {t('form.revert')}
+            </LiquidGlassButton>
+            <LiquidGlassButton
+              tone="primary"
+              className="btn btn-sm btn-primary min-h-10"
+              disabled={locked || invalid.length > 0}
+              onClick={() => void save()}
+            >
+              {t(busy ? 'form.saving' : 'form.save')}
+            </LiquidGlassButton>
+          </div>
+        )}
       </div>
     </div>
   )

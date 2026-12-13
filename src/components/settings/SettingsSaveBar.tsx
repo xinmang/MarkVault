@@ -41,11 +41,11 @@ export function SettingsSaveBar({
           <LiquidGlassSurface />
           <div className="lg-settings-save-bar__body bg-card/95 backdrop-blur-sm border-t border-border px-4 py-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-sm text-muted-foreground">{t('message.unsavedChanges')}</span>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2.5">
               <LiquidGlassButton
                 onClick={onDiscard}
                 disabled={isSaving}
-                className="btn btn-ghost btn-sm min-h-11 flex items-center gap-1.5"
+                className="btn btn-ghost btn-sm min-h-10 flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {t('action.discard')}
@@ -54,7 +54,7 @@ export function SettingsSaveBar({
                 tone="primary"
                 onClick={onSave}
                 disabled={isSaving}
-                className="btn btn-primary btn-sm min-h-11 flex items-center gap-1.5"
+                className="btn btn-primary btn-sm min-h-10 flex items-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
                 {isSaving ? t('action.saving') : t('action.save')}

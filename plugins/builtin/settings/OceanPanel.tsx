@@ -8,6 +8,8 @@ import {
   effectiveOceanBackground,
   resolveOceanBackgroundScope,
 } from '@/lib/ocean-background'
+import { LiquidGlassNavLens } from '../liquid-glass/LiquidGlass'
+import { useLiquidGlassTheme } from '../liquid-glass/context'
 import type { BuiltinPanelProps } from './types'
 
 function OptionGroup<T extends string>({
@@ -23,19 +25,49 @@ function OptionGroup<T extends string>({
   render: (option: T) => string
   onChange: (option: T) => void
 }) {
+  const glass = useLiquidGlassTheme()
+  if (!glass) {
+    return (
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+            className="motion-option min-h-9 rounded-lg border px-3 text-sm"
+          >
+            {render(option)}
+          </button>
+        ))}
+      </div>
+    )
+  }
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={value === option}
-          onClick={() => onChange(option)}
-          className="motion-option min-h-9 rounded-lg border px-3 text-sm"
-        >
-          {render(option)}
-        </button>
-      ))}
+    <div
+      className="lg-nav-track lg-option-track flex flex-wrap gap-2"
+      role="radiogroup"
+      aria-label={label}
+    >
+      <LiquidGlassNavLens value={value} />
+      {options.map((option) => {
+        const active = value === option
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-pressed={active}
+            data-glass-option=""
+            onClick={() => onChange(option)}
+            className="motion-option relative min-h-9 rounded-lg border px-3 text-sm"
+          >
+            {active && <span data-glass-highlight="" aria-hidden="true" />}
+            <span className="relative z-10">{render(option)}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { ColorThemeSelector } from '@/components/common/ColorThemeSelector'
 import { useBuiltinPluginRunning } from '@/plugins/context'
 import { LiquidGlassButton } from '../../../plugins/builtin/liquid-glass/LiquidGlass'
+import { useLiquidGlassTheme } from '../../../plugins/builtin/liquid-glass/context'
 
 // .btn 默认是块级盒子，图标会偏离中心；显示方式由各按钮自己给出。
 const ICON_BUTTON =
@@ -24,6 +25,7 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const location = useLocation()
+  const liquidGlass = useLiquidGlassTheme()
   const onStatistics = location.pathname === '/statistics'
   const onAgent = location.pathname.startsWith('/agent')
   const statisticsEnabled = useBuiltinPluginRunning('statistics')
@@ -39,7 +41,7 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
           className={`${ICON_BUTTON} hidden sm:inline-flex`}
           title={t('nav.agent')}
           aria-label={t('nav.agent')}
-          style={onAgent ? ACTIVE_STYLE : undefined}
+          style={!liquidGlass && onAgent ? ACTIVE_STYLE : undefined}
           aria-current={onAgent ? 'page' : undefined}
           tone={onAgent ? 'primary' : 'neutral'}
         >
@@ -52,7 +54,7 @@ export function HeaderActions({ publicPage = false }: { publicPage?: boolean }) 
           type="button"
           onClick={() => navigate('/statistics')}
           className={`${ICON_BUTTON} inline-flex`}
-          style={onStatistics ? ACTIVE_STYLE : undefined}
+          style={!liquidGlass && onStatistics ? ACTIVE_STYLE : undefined}
           title={t('nav.statistics')}
           aria-label={t('nav.statistics')}
           aria-current={onStatistics ? 'page' : undefined}
@@ -70,6 +72,7 @@ export function HeaderSettingsButton() {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const location = useLocation()
+  const liquidGlass = useLiquidGlassTheme()
   const { user } = useAuthStore()
   if (!user) return null
   const onSettings = location.pathname.startsWith('/settings')
@@ -79,7 +82,7 @@ export function HeaderSettingsButton() {
       type="button"
       onClick={() => navigate('/settings/general')}
       className={`${ICON_BUTTON} inline-flex`}
-      style={onSettings ? ACTIVE_STYLE : undefined}
+      style={!liquidGlass && onSettings ? ACTIVE_STYLE : undefined}
       title={t('nav.userSettings', { username: user.username })}
       aria-label={t('nav.userSettings', { username: user.username })}
       aria-current={onSettings ? 'page' : undefined}

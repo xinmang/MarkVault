@@ -182,10 +182,11 @@ export function HoverCardPanel({
               max="100"
               step="5"
               value={intensity}
+              style={{ '--lg-range-progress': `${((intensity - 20) / 80) * 100}%` } as CSSProperties}
               onChange={(event) =>
                 onChange({ experimental_hover_card_intensity: Number(event.target.value) })
               }
-              className="w-full accent-primary"
+              className="lg-range w-full accent-primary"
             />
           </label>
         </div>
@@ -201,10 +202,11 @@ export function HoverCardPanel({
             max="125"
             step="5"
             value={size}
+            style={{ '--lg-range-progress': `${((size - 75) / 50) * 100}%` } as CSSProperties}
             onChange={(event) =>
               onChange({ experimental_hover_card_size: Number(event.target.value) })
             }
-            className="w-full accent-primary"
+            className="lg-range w-full accent-primary"
           />
         </label>
 
@@ -222,10 +224,11 @@ export function HoverCardPanel({
             max="1500"
             step="50"
             value={delay}
+            style={{ '--lg-range-progress': `${((delay - 100) / 1400) * 100}%` } as CSSProperties}
             onChange={(event) =>
               onChange({ experimental_hover_card_delay: Number(event.target.value) })
             }
-            className="w-full accent-primary"
+            className="lg-range w-full accent-primary"
           />
         </label>
 

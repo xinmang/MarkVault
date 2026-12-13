@@ -6,6 +6,7 @@ import {
   getLightModeAccent,
   getReadableForeground,
   normalizeHexColor,
+  normalizeOptionalHexColor,
 } from '../src/lib/color-themes'
 
 /** 按 WCAG 公式计算对白底的对比度，用于校验压暗结果。 */
@@ -22,6 +23,10 @@ describe('自定义配色', () => {
     expect(normalizeHexColor('#A1B2C3')).toBe('#a1b2c3')
     expect(normalizeHexColor('#abc')).toBe(DEFAULT_CUSTOM_COLOR)
     expect(normalizeHexColor('red')).toBe(DEFAULT_CUSTOM_COLOR)
+    expect(normalizeOptionalHexColor('#0EA5E9')).toBe('#0ea5e9')
+    expect(normalizeOptionalHexColor('#abc')).toBeNull()
+    expect(normalizeOptionalHexColor(null)).toBeNull()
+    expect(normalizeOptionalHexColor(undefined)).toBeNull()
   })
 
   it('默认自定义色与内置配色不重复，首次选择即可看出变化', () => {

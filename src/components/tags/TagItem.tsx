@@ -66,7 +66,9 @@ export function TagItem({
       : 'flex w-full items-center justify-between px-2.5 py-2'
 
   const showMarquee = isSelected || isRelated
-  const marqueeStroke = isSelected ? 'var(--accent)' : 'var(--primary)'
+  const marqueeStroke = isSelected
+    ? 'var(--accent)'
+    : 'var(--palette-related-tag-color, var(--lg-selection-edge, var(--primary)))'
   const marqueeOpacity = isSelected ? 0.9 : 0.65
   const marqueeDuration = isSelected ? '1s' : '3s'
   // 虚线条比边框多出一个周期（12px），用 transform 平移，避免每帧重绘背景
@@ -122,11 +124,14 @@ export function TagItem({
       </div>
     ) : null
 
+  const tagState = isSelected ? 'selected' : isRelated ? 'related' : hasSelection ? 'dimmed' : undefined
+
   return (
     <button
       type="button"
       aria-pressed={isSelected}
       data-link-tag={tag.id}
+      data-state={tagState}
       className={`tag-item relative min-h-11 overflow-hidden rounded-lg text-left cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-primary ${layout === 'grid' ? 'w-full' : ''} ${stateClasses}`}
       onClick={onToggle}
       title={t('clickCount', { name: tag.name, count: tag.click_count ?? 0 })}

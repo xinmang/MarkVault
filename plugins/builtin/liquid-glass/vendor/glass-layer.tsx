@@ -581,6 +581,7 @@ export function GlassLayer({
     /** Clear glass: the tint ended up dark (optics.dark applies). */
     let darkGlass = false
     let colorT = 1
+    let lastThemeSig = ''
     let unpaintable = false
     let sampled = false
     let pressed = false
@@ -773,6 +774,14 @@ export function GlassLayer({
           budPull = buds.length ? Math.max(0, w / 2 - (buds[0].x - buds[0].r - Math.max(0, buds[1].x - buds[1].r - buds[0].x - buds[0].r))) : 0
           // Springs step before shapes are read: one more frame lets the droplet start moving.
           if (hasDroplet !== had) engine.wake()
+          const rootEl = document.documentElement
+          const themeSig = `${rootEl.getAttribute('data-theme') ?? ''}|${rootEl.getAttribute('data-color-theme') ?? ''}|${rootEl.getAttribute('data-lg-background') ?? ''}|${rootEl.getAttribute('data-lg-material') ?? ''}|${rootEl.getAttribute('data-custom-icon-bg') ?? ''}`
+          const themeChanged = lastThemeSig !== '' && themeSig !== lastThemeSig
+          lastThemeSig = themeSig
+          if (themeChanged) {
+            page.stale = true
+            page.key = ''
+          }
           const s = engine.resolveColor(surfaceColorOf(host.parentElement))
           surface = [s[0], s[1], s[2]]
           if (clear) {
@@ -815,9 +824,9 @@ export function GlassLayer({
             const next = mixRgb(surface, [fill[0], fill[1], fill[2]], fill[3])
             const nextBorder: Rgb | null = bw > 0 && bc[3] > 0.02 ? mixRgb(next, [bc[0], bc[1], bc[2]], bc[3]) : null
             unpaintable = cannot || (fill[3] < 0.02 && !nextBorder)
-            const now = sampled ? mixRgb(color[0], color[1], colorT) : next
-            const nowBorder = sampled && border ? mixRgb(border[0], border[1], colorT) : (nextBorder ?? next)
-            const changed = sampled && (now.some((v, i) => Math.abs(v - next[i]) > 0.004) || !!border !== !!nextBorder)
+            const now = sampled && !themeChanged ? mixRgb(color[0], color[1], colorT) : next
+            const nowBorder = sampled && !themeChanged && border ? mixRgb(border[0], border[1], colorT) : (nextBorder ?? next)
+            const changed = sampled && !themeChanged && (now.some((v, i) => Math.abs(v - next[i]) > 0.004) || !!border !== !!nextBorder)
             color = [now, next]
             border = nextBorder ? [nowBorder, nextBorder] : null
             colorT = changed ? 0 : 1

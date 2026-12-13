@@ -13,7 +13,16 @@ const DEFAULT_COLOR_THEME_OPTION: { id: ColorTheme; swatch: string } = {
 export function ColorThemeSelector() {
   const { t } = useTranslation('common')
   const enabled = useBuiltinPlugin('palettes')
-  const { colorTheme, customColor, setColorTheme, setCustomColor } = useThemeStore()
+  const {
+    colorTheme,
+    customColor,
+    iconBgColor,
+    relatedTagColor,
+    setColorTheme,
+    setCustomColor,
+    setIconBgColor,
+    setRelatedTagColor,
+  } = useThemeStore()
   const [isOpen, setIsOpen] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -118,6 +127,46 @@ export function ColorThemeSelector() {
               }}
             />
           </label>
+          <div className="color-theme-menu__custom">
+            <label className="color-theme-menu__custom-label">
+              <span>{t('nav.iconBgColor')}</span>
+              <input
+                type="color"
+                value={iconBgColor ?? currentSwatch}
+                aria-label={t('nav.iconBgColor')}
+                onChange={(event) => setIconBgColor(event.target.value)}
+              />
+            </label>
+            {iconBgColor && (
+              <button
+                type="button"
+                className="color-theme-menu__reset"
+                onClick={() => setIconBgColor(null)}
+              >
+                {t('action.reset')}
+              </button>
+            )}
+          </div>
+          <div className="color-theme-menu__custom">
+            <label className="color-theme-menu__custom-label">
+              <span>{t('nav.relatedTagColor')}</span>
+              <input
+                type="color"
+                value={relatedTagColor ?? currentSwatch}
+                aria-label={t('nav.relatedTagColor')}
+                onChange={(event) => setRelatedTagColor(event.target.value)}
+              />
+            </label>
+            {relatedTagColor && (
+              <button
+                type="button"
+                className="color-theme-menu__reset"
+                onClick={() => setRelatedTagColor(null)}
+              >
+                {t('action.reset')}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

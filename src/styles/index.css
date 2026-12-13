@@ -90,6 +90,68 @@
   --pro-accent-soft: var(--accent);
 }
 
+/* 默认管理界面在启用彩色配色方案时，分区图标背景与线条同步跟随强调色。 */
+:root[data-color-theme]:not([data-color-theme='default'])
+  .markvault-settings-page[data-management-theme='default']
+  .settings-section-icon {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+:root[data-color-theme]:not([data-color-theme='default'])
+  .markvault-settings-page[data-management-theme='default']
+  .settings-section-icon
+  svg {
+  color: var(--primary);
+}
+
+/* 配色方案插件自定义图标背景色：作用于页头品牌图标、设置与插件图标容器及书签图标底色。 */
+:root[data-custom-icon-bg='on']:not([data-experimental-ui='ascii']):not([data-experimental-ui='liquid-glass'])
+  .shell-header-logo:not(:has(img)) {
+  background: linear-gradient(
+    135deg,
+    var(--palette-icon-bg),
+    color-mix(in srgb, var(--palette-icon-bg) 72%, var(--secondary))
+  ) !important;
+}
+
+:root[data-custom-icon-bg='on']:not([data-experimental-ui='ascii']):not([data-experimental-ui='liquid-glass'])
+  :is(.settings-section-icon, .settings-plugin-icon, .plugins-icon) {
+  background: color-mix(in srgb, var(--palette-icon-bg) 18%, transparent) !important;
+}
+
+:root[data-theme='dark'][data-custom-icon-bg='on']:not([data-experimental-ui='ascii']):not([data-experimental-ui='liquid-glass'])
+  :is(.settings-section-icon, .settings-plugin-icon, .plugins-icon) {
+  background: color-mix(in srgb, var(--palette-icon-bg) 26%, transparent) !important;
+}
+
+:root[data-custom-icon-bg='on']:not([data-experimental-ui='ascii']):not([data-experimental-ui='liquid-glass'])
+  :is(.bookmark-card, .bookmark-list-item)
+  [class*='bg-gradient-to-br'] {
+  background: color-mix(in srgb, var(--palette-icon-bg) 14%, var(--card)) !important;
+}
+
+/* 配色方案插件自定义待选（虚线框）标签文字与高亮色，覆盖全部界面主题与标签布局。 */
+:root[data-custom-related-tag-color='on']
+  :is(.tag-item, .pshell-reader__tag, .pcanvas-card__tag)[data-state='related'] {
+  color: var(--palette-related-tag-color) !important;
+  border-color: color-mix(in srgb, var(--palette-related-tag-color) 42%, transparent);
+  background-color: color-mix(in srgb, var(--palette-related-tag-color) 11%, transparent);
+}
+
+:root[data-custom-related-tag-color='on']
+  .tag-item[data-state='related']
+  :is(.text-accent, .border-accent, .bg-accent\/20) {
+  color: var(--palette-related-tag-color) !important;
+  border-color: var(--palette-related-tag-color) !important;
+  background-color: color-mix(in srgb, var(--palette-related-tag-color) 16%, transparent) !important;
+}
+
+:root[data-custom-related-tag-color='on']
+  .layout-bars__row[data-state='related']
+  .layout-bars__fill {
+  background: color-mix(in srgb, var(--palette-related-tag-color) 28%, transparent);
+}
+
 /* 移动端安全区域支持 */
 @supports (padding: max(0px)) {
   .safe-area-bottom {

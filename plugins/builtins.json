@@ -95,18 +95,38 @@
         "additionalProperties": false,
         "properties": {
           "background": {
-            "default": "ambient",
-            "description": "选择氛围渐变或纯色页面背景 / Choose an ambient gradient or a solid page background.",
+            "default": "solid",
+            "description": "选择纯色、氛围渐变或棱镜彩幕页面背景 / Choose a solid, ambient gradient, or prism mesh page background.",
             "enum": [
+              "solid",
               "ambient",
-              "solid"
+              "mesh"
             ],
             "title": "页面背景 / Page background",
             "type": "string"
           },
+          "bendMode": {
+            "default": "bezel",
+            "description": "控制玻璃边缘弯曲背景的光学模型 / Optical refraction profile along the glass rim.",
+            "enum": [
+              "bezel",
+              "edge",
+              "radial"
+            ],
+            "title": "光学曲线 / Optical bend",
+            "type": "string"
+          },
+          "dispersion": {
+            "default": 42,
+            "description": "玻璃边缘的彩虹色散强度，百分比 / Chromatic dispersion along the refracting rim, in percent.",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "色散强度 / Dispersion",
+            "type": "integer"
+          },
           "droplet": {
             "default": true,
-            "description": "玻璃按钮在悬停和按下时轻微鼓起 / Glass buttons swell slightly on hover and press.",
+            "description": "玻璃按钮在悬停、按下和拖动时产生弹性形变与水滴融合 / Glass buttons swell, stretch on pull, and merge droplets.",
             "title": "弹性按钮 / Elastic buttons",
             "type": "boolean"
           },
@@ -131,6 +151,41 @@
             "description": "玻璃边缘的高光随指针位置移动 / Rim highlights shift with the pointer position.",
             "title": "流动高光 / Specular highlights",
             "type": "boolean"
+          },
+          "lens": {
+            "default": true,
+            "description": "导航栏与分段选项切换时使用滑动玻璃透镜折射过渡 / Use a travelling glass lens across navigation and segmented controls.",
+            "title": "滑动透镜 / Travelling lens",
+            "type": "boolean"
+          },
+          "material": {
+            "default": "auto",
+            "description": "自适应在纯色背景使用着色玻璃，彩色背景使用透明折射玻璃 / Auto uses tinted glass on solid backgrounds and clear glass over colour.",
+            "enum": [
+              "auto",
+              "clear",
+              "tinted"
+            ],
+            "title": "玻璃材质 / Glass material",
+            "type": "string"
+          },
+          "saturation": {
+            "default": 125,
+            "description": "透过玻璃看到的背景色彩鲜艳度，百分比 / Colour saturation of the backdrop seen through the glass, in percent.",
+            "maximum": 200,
+            "minimum": 80,
+            "title": "透光饱和度 / Backdrop saturation",
+            "type": "integer"
+          },
+          "tempo": {
+            "default": "default",
+            "description": "切换柔和弹簧或轻快 250ms 的玻璃交互节奏 / Choose default spring feel or brisk 250ms glass motion.",
+            "enum": [
+              "default",
+              "quick"
+            ],
+            "title": "交互节奏 / Glass tempo",
+            "type": "string"
           }
         },
         "type": "object"

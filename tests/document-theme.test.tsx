@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   theme: 'light',
   colorTheme: 'violet',
   customColor: '#aabbcc',
+  iconBgColor: null as string | null,
+  relatedTagColor: null as string | null,
   toggleTheme: () => {
     state.theme = state.theme === 'light' ? 'dark' : 'light'
   },
@@ -30,11 +32,14 @@ beforeEach(() => {
   state.theme = 'light'
   state.colorTheme = 'violet'
   state.customColor = '#aabbcc'
+  state.iconBgColor = null
+  state.relatedTagColor = null
   attrs = new Map()
   vi.stubGlobal('document', {
     documentElement: {
-      style: { setProperty: vi.fn() },
+      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
       setAttribute: (key: string, value: string) => attrs.set(key, value),
+      removeAttribute: (key: string) => attrs.delete(key),
       getAttribute: (key: string) => attrs.get(key),
     },
   })
@@ -151,5 +156,53 @@ describe('明暗模式与配色插件隔离', () => {
     render(false)
     render(false, { publicPage: true, ready: false })
     expect(attrs.get('data-color-theme')).toBe('violet')
+  })
+  it('自定义图标背景色同步到根节点，停用配色插件或清空后自动清除', () => {
+    state.iconBgColor = '#10B981'
+    render(true)
+    expect(attrs.get('data-custom-icon-bg')).toBe('on')
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-icon-bg',
+      '#10b981'
+    )
+
+    render(false)
+    expect(attrs.has('data-custom-icon-bg')).toBe(false)
+    expect(document.documentElement.style.removeProperty).toHaveBeenCalledWith('--palette-icon-bg')
+
+    render(true, { safe: true })
+    expect(attrs.has('data-custom-icon-bg')).toBe(false)
+
+    render(true)
+    expect(attrs.get('data-custom-icon-bg')).toBe('on')
+
+    state.iconBgColor = null
+    render(true)
+    expect(attrs.has('data-custom-icon-bg')).toBe(false)
+  })
+  it('自定义待选标签颜色同步到根节点，停用配色插件或清空后自动清除', () => {
+    state.relatedTagColor = '#F59E0B'
+    render(true)
+    expect(attrs.get('data-custom-related-tag-color')).toBe('on')
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      '--palette-related-tag-color',
+      '#f59e0b'
+    )
+
+    render(false)
+    expect(attrs.has('data-custom-related-tag-color')).toBe(false)
+    expect(document.documentElement.style.removeProperty).toHaveBeenCalledWith(
+      '--palette-related-tag-color'
+    )
+
+    render(true, { safe: true })
+    expect(attrs.has('data-custom-related-tag-color')).toBe(false)
+
+    render(true)
+    expect(attrs.get('data-custom-related-tag-color')).toBe('on')
+
+    state.relatedTagColor = null
+    render(true)
+    expect(attrs.has('data-custom-related-tag-color')).toBe(false)
   })
 })

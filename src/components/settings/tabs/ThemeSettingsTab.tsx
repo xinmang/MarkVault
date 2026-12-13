@@ -1,7 +1,11 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Check, Palette, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { PluginState } from '@shared/plugin-types'
 import { SettingsSection } from '../SettingsSection'
 import { ThemePreview } from '../../../../plugins/builtin/settings/ThemePreview'
+import { LiquidGlassPreviewStage } from '../../../../plugins/builtin/liquid-glass/LiquidGlassPreviewStage'
+import { useSetLiquidGlassDraft } from '../../../../plugins/builtin/liquid-glass/context'
 import { INTERFACE_THEMES } from '@/plugins/builtins'
 import type { InterfaceTheme } from '@/plugins/interface-themes'
 import { resolvePluginIcon } from '@/plugins/icons'
@@ -22,6 +26,27 @@ const THEME_OPTIONS = [
   ...INTERFACE_THEMES.map(({ id, icon }) => ({ id, icon: resolvePluginIcon(icon) })),
 ]
 
+/** 液态玻璃选项面板：支持草稿实时预览（同步驱动顶部光学预览台与页面材质参数），离页自动还原。 */
+function LiquidGlassSettingsPanel({ plugin }: { plugin: PluginState }) {
+  const setDraft = useSetLiquidGlassDraft()
+  const [hasDraft, setHasDraft] = useState(false)
+  const handleDraftChange = useCallback(
+    (config: Record<string, unknown> | null) => {
+      setHasDraft(config !== null)
+      setDraft?.(config)
+    },
+    [setDraft]
+  )
+  useEffect(() => () => setDraft?.(null), [setDraft])
+
+  return (
+    <div className="space-y-4">
+      <LiquidGlassPreviewStage hasDraft={hasDraft} />
+      <PluginSettingsForm plugin={plugin} onDraftChange={handleDraftChange} />
+    </div>
+  )
+}
+
 /** 配置面板跟随已生效的主题，切换选择器的未保存草稿不会替换当前面板。 */
 export function ActiveThemeSettings() {
   const { directory, safe } = usePlugins()
@@ -38,7 +63,11 @@ export function ActiveThemeSettings() {
         icon={resolvePluginIcon(icon)}
         title={settingsTitle ? t(settingsTitle) : pluginDisplayName(plugin, i18n.language)}
       >
-        <PluginSettingsForm plugin={plugin} />
+        {id === 'liquid-glass' ? (
+          <LiquidGlassSettingsPanel plugin={plugin} />
+        ) : (
+          <PluginSettingsForm plugin={plugin} />
+        )}
       </SettingsSection>
     )
   })
