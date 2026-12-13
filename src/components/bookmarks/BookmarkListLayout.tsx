@@ -156,7 +156,7 @@ export function BookmarkListLayout({
 
   const mainClass = fullScreen
     ? 'lg:col-span-9 lg:col-start-4 flex flex-col h-full overflow-hidden w-full min-w-0'
-    : 'lg:col-span-9 lg:col-start-4'
+    : 'lg:col-span-9 lg:col-start-4 w-full min-w-0'
 
   return (
     <TagLinkageRoot

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { Bookmark } from '@/lib/types'
 import { AdaptiveImage } from '@/components/common/AdaptiveImage'
 import { useRecordBookmarkClick } from '@/hooks/useClickTracking'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { GalleryVerticalEnd, Maximize2 } from 'lucide-react'
 import type { ImageType } from '@/lib/image-utils'
 import { DefaultBookmarkIconComponent } from './DefaultBookmarkIcon'
@@ -17,6 +17,8 @@ import { ScreenshotLightbox } from './ScreenshotLightbox'
 import { SnapshotViewer } from './SnapshotViewer'
 import { hasBookmarkSnapshot } from './bookmark-utils'
 import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
+import { PublicShareSlugContext } from '@/contexts/PublicShareSlugContext'
+import { motionIndexStyle } from '@/lib/motion'
 import { bookmarkLinkAttributes } from './TagLinkage'
 import { NotesButton, NotesPreview } from '@/components/notes/NotesButton'
 
@@ -33,24 +35,37 @@ export function BookmarkCardView({
   bookmarks, onEdit, readOnly = false,
   batchMode = false, selectedIds = [], onToggleSelect,
 }: BookmarkCardViewProps) {
-  return (
-    <MasonryGrid
-      bookmarks={bookmarks}
-      minColumnWidth={280}
-      gap={16}
-      renderItem={(bookmark, showEditHint) => (
-        <BookmarkCard
-          bookmark={bookmark}
-          onEdit={onEdit ? () => onEdit(bookmark) : undefined}
-          readOnly={readOnly}
-          batchMode={batchMode}
-          isSelected={selectedIds.includes(bookmark.id)}
-          onToggleSelect={onToggleSelect}
-          showEditHint={showEditHint}
-        />
-      )}
+  const shareSlug = useContext(PublicShareSlugContext)
+  const renderCard = (bookmark: Bookmark, showEditHint: boolean) => (
+    <BookmarkCard
+      bookmark={bookmark}
+      onEdit={onEdit ? () => onEdit(bookmark) : undefined}
+      readOnly={readOnly}
+      batchMode={batchMode}
+      isSelected={selectedIds.includes(bookmark.id)}
+      onToggleSelect={onToggleSelect}
+      showEditHint={showEditHint}
     />
   )
+
+  if (readOnly && shareSlug) {
+    // 公开页按行连续填充，普通书签接在最后一张置顶卡之后，不重新从首列开始。
+    const ordered = [...bookmarks.filter((b) => b.is_pinned), ...bookmarks.filter((b) => !b.is_pinned)]
+    // 按主栏实际宽度分列：卡片最小宽度 260px，列间距 16px，最多四列。
+    return (
+      <div className="@container min-w-0 w-full">
+        <div className="grid grid-cols-1 gap-4 @min-[536px]:grid-cols-2 @min-[812px]:grid-cols-3 @min-[1088px]:grid-cols-4">
+          {ordered.map((bookmark, index) => (
+            <div key={bookmark.id} className="flex min-w-0" style={motionIndexStyle(index)}>
+              {renderCard(bookmark, false)}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return <MasonryGrid bookmarks={bookmarks} minColumnWidth={280} gap={16} renderItem={renderCard} />
 }
 
 interface BookmarkCardProps {
