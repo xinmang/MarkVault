@@ -1,4 +1,4 @@
-/** ASCII 终端主题的可调选项，对应 plugins/builtins.go 里 markvault.ascii 的设置结构。 */
+/** ASCII 终端主题的可调选项，对应 plugins/builtins.json 里 markvault.ascii 的设置结构。 */
 export type AsciiBackgroundMode = 'field' | 'rain' | 'off'
 
 export interface AsciiConfig {

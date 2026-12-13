@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { BUILTINS } from '../src/plugins/builtins'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -21,7 +21,7 @@ import { PluginDetailPage, PluginsPage } from '../src/pages/plugins/PluginsPage'
 import zh from '../src/i18n/locales/zh-CN/plugins.json'
 import en from '../src/i18n/locales/en/plugins.json'
 
-// 与 plugins/builtins.go 的 asciiSettings 保持同样的结构
+// 与 plugins/builtins.json 的 ASCII 设置保持同样的结构
 const asciiSettings = {
   type: 'object',
   additionalProperties: false,
@@ -348,12 +348,9 @@ describe('Schema 设置表单的渲染', () => {
 
 describe('插件图标', () => {
   it('内置插件登记的图标名全部有映射', () => {
-    const source = readFileSync(new URL('../plugins/builtins.go', import.meta.url), 'utf8')
-    const names = [
-      ...new Set([...source.matchAll(/\bicon:\s*"([^"]+)"/g)].map((match) => match[1])),
-    ]
+    const names = [...new Set(BUILTINS.map((item) => item.icon))]
     expect(names.length).toBeGreaterThan(20)
-    expect(names.filter((name) => !PLUGIN_ICON_NAMES.includes(name!))).toEqual([])
+    expect(names.filter((name) => !PLUGIN_ICON_NAMES.includes(name))).toEqual([])
   })
   it('未声明或未知的图标名按分类取默认图标，再兜底拼图', () => {
     expect(resolvePluginIcon('terminal')).not.toBe(resolvePluginIcon())

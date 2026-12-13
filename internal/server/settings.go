@@ -14,7 +14,7 @@ import (
 )
 
 var preferenceEnums = map[string]string{
-	"theme": "light dark system", "view_mode": "list card minimal title collectible gallery timeline domains focus", "density": "compact normal comfortable", "tag_layout": "grid masonry cloud bars", "tag_sort_by": "usage name clicks", "sort_by": "created updated pinned popular", "default_bookmark_icon": "gradient-glow pulse-breath orbital-spinner bookmark",
+	"theme": "light dark system", "view_mode": "list card minimal title collectible", "density": "compact normal comfortable", "tag_layout": "grid masonry", "tag_sort_by": "usage name clicks", "sort_by": "created updated pinned popular", "default_bookmark_icon": "gradient-glow pulse-breath orbital-spinner bookmark",
 	"experimental_tag_heat_style": "fill progress liquid rarity", "experimental_tag_heat_effect": "auto foil diamond sparkle prism galaxy none", "experimental_url_privacy_effect": "blur mosaic mask", "experimental_hover_card_theme": "creature duelist arcane", "experimental_hover_card_effect": "auto foil prism galaxy none",
 	"motion_intensity": "subtle standard lively", "motion_card_hover": "none lift tilt glow", "motion_list_entrance": "none fade rise scale",
 	"ocean_background_scope": "browser account", "ocean_background": "off sharks dolphins mixed",
@@ -22,7 +22,6 @@ var preferenceEnums = map[string]string{
 var preferenceRanges = map[string][2]int{
 	"page_size": {1, 200}, "bookmark_initial_count": {1, 200}, "bookmark_load_more_expiry_minutes": {0, 1440}, "search_auto_clear_seconds": {5, 120}, "tag_selection_auto_clear_seconds": {10, 300}, "snapshot_retention_count": {-1, 100}, "snapshot_auto_cleanup_days": {0, 365}, "experimental_tag_heat_intensity": {20, 100}, "experimental_url_privacy_strength": {1, 12}, "experimental_hover_card_intensity": {20, 100}, "experimental_hover_card_size": {75, 125}, "experimental_hover_card_delay": {100, 1500}, "experimental_hover_card_advanced_clicks": {1, 100000}, "experimental_hover_card_collector_clicks": {1, 100000}, "experimental_hover_card_secret_clicks": {1, 100000}, "motion_speed": {50, 200},
 }
-var preferenceBools = strings.Fields("show_tag_icons enable_search_auto_clear enable_tag_selection_auto_clear snapshot_auto_create snapshot_auto_dedupe experimental_vibehub_theme_enabled experimental_uiux_pro_theme_enabled experimental_ascii_theme_enabled experimental_liquid_glass_theme_enabled experimental_tag_heat_enabled experimental_url_privacy_enabled experimental_hover_card_enabled experimental_hover_card_shuffle_enabled motion_enabled motion_button_feedback motion_tag_linkage motion_page_transition")
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func contains(values []string, v string) bool {
@@ -41,7 +40,7 @@ func (s *Server) preferences(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	bools(row, preferenceBools...)
+	bools(row, s.preferenceBools...)
 	return success(w, object{"preferences": row})
 }
 func (s *Server) updatePreferences(w http.ResponseWriter, r *http.Request) error {
@@ -59,11 +58,11 @@ func (s *Server) updatePreferences(w http.ResponseWriter, r *http.Request) error
 		valid := false
 		if options, ok := preferenceEnums[key]; ok {
 			v, isString := value.(string)
-			valid = isString && contains(strings.Fields(options), v)
+			valid = isString && (contains(strings.Fields(options), v) || contains(s.bundle.PreferenceOptions[key], v))
 		} else if bounds, ok := preferenceRanges[key]; ok {
 			v, isNumber := value.(float64)
 			valid = isNumber && v == math.Trunc(v) && v >= float64(bounds[0]) && v <= float64(bounds[1])
-		} else if contains(preferenceBools, key) {
+		} else if contains(s.preferenceBools, key) {
 			_, valid = value.(bool)
 		} else if key == "experimental_tag_heat_color" || key == "experimental_hover_card_accent_color" {
 			v, isString := value.(string)

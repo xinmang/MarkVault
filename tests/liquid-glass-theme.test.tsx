@@ -1,3 +1,4 @@
+import registry from '../plugins/builtins.json'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -40,18 +41,23 @@ describe('液态玻璃主题的选项与接入', () => {
   })
 
   it('前端默认值与内置清单的设置结构一致', () => {
-    const go = read('../plugins/builtins.go')
-    const schema = go.slice(go.indexOf('var liquidGlassSettings'), go.indexOf('var builtins'))
+    const { settings, preference, exclusive } = registry.theme['liquid-glass']
     const { elastic, highlight, frost, refraction, background } = DEFAULT_LIQUID_GLASS_CONFIG
-    const defaults = { droplet: elastic, highlight, frost, fusion: refraction, background }
-    for (const [key, value] of Object.entries(defaults)) {
-      const line = schema.split('\n').find((item) => item.includes('"' + key + '":'))
-      const expected = typeof value === 'string' ? '"' + value + '"' : String(value) + '(\\.0)?'
-      expect(line, key).toMatch(new RegExp('"default":\\s*' + expected + '[,}]'))
-    }
-    expect(go).toContain(
-      'preference: "experimental_liquid_glass_theme_enabled", exclusive: InterfaceThemeGroup, settings: liquidGlassSettings'
-    )
+    expect(
+      Object.fromEntries(
+        Object.entries(settings.properties).map(([name, field]) => [name, field.default])
+      )
+    ).toEqual({ droplet: elastic, highlight, frost, fusion: refraction, background })
+    expect(settings.properties.frost).toMatchObject({
+      minimum: LIQUID_GLASS_FROST_RANGE.min,
+      maximum: LIQUID_GLASS_FROST_RANGE.max,
+    })
+    expect(settings.properties.fusion).toMatchObject({
+      minimum: LIQUID_GLASS_REFRACTION_RANGE.min,
+      maximum: LIQUID_GLASS_REFRACTION_RANGE.max,
+    })
+    expect(preference).toBe('experimental_liquid_glass_theme_enabled')
+    expect(exclusive).toBe('interface-theme')
     expect(getBuiltinNavigation('markvault.liquid-glass')).toEqual({
       category: 'appearance',
       section: 'theme',

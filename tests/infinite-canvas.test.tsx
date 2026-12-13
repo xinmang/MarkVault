@@ -1,3 +1,4 @@
+import registry from '../plugins/builtins.json'
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -318,13 +319,13 @@ describe('无限画布的界面与接入', () => {
   })
 
   it('两个画布版式登记为按需启用的内置插件，图标与两种语言的文案齐全', () => {
-    const go = read('../plugins/builtins.go')
-    for (const id of ['home-canvas', 'tabs-canvas']) {
-      const line = go.split('\n').find((item) => item.includes(`{id: "${id}"`))
-      expect(line, id).toBeTruthy()
-      expect(line).toContain('icon: "infinity"')
-      expect(line).toContain('optIn: true')
-      expect(line).toContain('category: "appearance"')
+    for (const id of ['home-canvas', 'tabs-canvas'] as const) {
+      expect(registry.theme[id]).toMatchObject({
+        icon: 'infinity',
+        optIn: true,
+        category: 'appearance',
+        picker: true,
+      })
     }
     expect(PLUGIN_ICON_NAMES).toContain('infinity')
     expect(keyPaths(zh.canvas)).toEqual(keyPaths(en.canvas))

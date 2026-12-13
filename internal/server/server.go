@@ -38,6 +38,7 @@ type Server struct {
 	imageClient      func(string) *http.Client
 	newCatalogClient func() *http.Client
 	bundle           plugin.Bundle
+	preferenceBools  []string
 	plugins          *plugin.Store
 	pluginRuntime    *plugin.Runtime
 	db               *sql.DB
@@ -72,6 +73,10 @@ func New(db *sql.DB, cfg config.Config, logger *slog.Logger, bundle plugin.Bundl
 	s.plugins.ValidateConfig = func(value, schema object) error { return validateSchema(value, schema, "config") }
 	s.plugins.OfficialDigests = map[string]bool{}
 	s.plugins.Policy = bundle.Policy
+	s.preferenceBools = strings.Fields("show_tag_icons enable_search_auto_clear enable_tag_selection_auto_clear snapshot_auto_create snapshot_auto_dedupe experimental_hover_card_shuffle_enabled motion_button_feedback motion_tag_linkage motion_page_transition")
+	for _, column := range bundle.Policy.Preferences {
+		s.preferenceBools = append(s.preferenceBools, column)
+	}
 	for _, p := range bundle.Samples {
 		s.plugins.OfficialDigests[p.Digest] = true
 	}

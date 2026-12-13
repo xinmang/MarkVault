@@ -1,3 +1,4 @@
+import registry from '../plugins/builtins.json'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -243,18 +244,19 @@ describe('ASCII 主题的选项与接入', () => {
   })
 
   it('前端默认值与内置清单的设置结构一致', () => {
-    const go = read('../plugins/builtins.go')
-    const schema = go.slice(go.indexOf('var asciiSettings'), go.indexOf('var builtins'))
-    for (const [key, value] of Object.entries(DEFAULT_ASCII_CONFIG)) {
-      const line = schema.split('\n').find((item) => item.includes(`"${key}":`))
-      expect(line, key).toBeTruthy()
-      const expected = typeof value === 'string' ? `"${value}"` : String(value)
-      expect(line).toMatch(new RegExp(`"default":\\s*${expected.replace('.', '\\.')}(\\.0)?[,}]`))
-    }
-    expect(schema).toContain('"field", "rain", "off"')
-    expect(schema).toMatch(/"minimum": 40\.0, "maximum": 160\.0/)
-    expect(go).toContain('preference: "experimental_ascii_theme_enabled", exclusive: InterfaceThemeGroup')
-    expect(read('../internal/server/settings.go')).toContain('experimental_ascii_theme_enabled')
+    const { settings, preference, exclusive } = registry.theme.ascii
+    expect(
+      Object.fromEntries(
+        Object.entries(settings.properties).map(([name, field]) => [name, field.default])
+      )
+    ).toEqual(DEFAULT_ASCII_CONFIG)
+    expect(settings.properties.background.enum).toEqual(['field', 'rain', 'off'])
+    expect(settings.properties.density).toMatchObject({
+      minimum: ASCII_DENSITY_RANGE.min,
+      maximum: ASCII_DENSITY_RANGE.max,
+    })
+    expect(preference).toBe('experimental_ascii_theme_enabled')
+    expect(exclusive).toBe('interface-theme')
     expect(read('../migrations/0133_ascii_theme.sql')).toContain('experimental_ascii_theme_enabled')
   })
 

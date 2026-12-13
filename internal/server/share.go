@@ -233,7 +233,7 @@ func (s *Server) publicBookmarks(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	bools(prefs, preferenceBools...)
+	bools(prefs, s.preferenceBools...)
 	display := object{}
 	for key, value := range prefs {
 		// 公开页沿用主人的展示与动效偏好；访客系统开启“减少动态效果”时前端仍会降级。

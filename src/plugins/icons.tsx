@@ -45,11 +45,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { PluginCategory, PluginState } from '@shared/plugin-types'
+import { getBuiltin, type LayoutId } from './builtins'
 import { getPluginCategory } from './navigation'
 
 /**
  * 清单 icon 字段到图标组件的映射。逐个具名引入以保留 tree-shaking，
- * 需覆盖 plugins/builtins.go 里登记的全部图标名；后半部分是给第三方插件预留的常用名称。
+ * 需覆盖 plugins/builtins.json 里登记的全部图标名；后半部分是给第三方插件预留的常用名称。
  */
 const ICONS: Record<string, LucideIcon> = {
   'panel-top': PanelTop,
@@ -109,7 +110,7 @@ const CATEGORY_ICONS: Record<PluginCategory, LucideIcon> = {
   other: Puzzle,
 }
 
-/** 已登记的图标名，测试用它核对 plugins/builtins.go 里的图标都有映射。 */
+/** 已登记的图标名，测试用它核对 plugins/builtins.json 里的图标都有映射。 */
 export const PLUGIN_ICON_NAMES = Object.keys(ICONS)
 
 const own = (record: object, key: string) => Object.prototype.hasOwnProperty.call(record, key)
@@ -120,6 +121,12 @@ export function resolvePluginIcon(name?: string, category?: PluginCategory): Luc
   const declared = name && own(ICONS, name) ? ICONS[name] : undefined
   if (declared) return declared
   return category && own(CATEGORY_ICONS, category) ? CATEGORY_ICONS[category] : Puzzle
+}
+
+/** 布局切换菜单只依赖清单和图标，不需要加载视图组件。 */
+// eslint-disable-next-line react-refresh/only-export-components
+export function resolveLayoutIcon(id: LayoutId): LucideIcon {
+  return resolvePluginIcon(getBuiltin('markvault.' + id)?.icon, 'layouts')
 }
 
 export function PluginIcon({

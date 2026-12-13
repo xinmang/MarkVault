@@ -92,17 +92,19 @@ type CatalogSource struct {
 
 // Bundle 在进程入口装配，核心不引用具体实现包。
 type Bundle struct {
-	ImageHosting    ImageHosting
-	Manifests       map[string]Manifest
-	Policy          Policy
-	Samples         map[string]*Package
-	OfficialCatalog CatalogSource
-	Providers       map[string][2]string
-	Model           ModelProvider
-	Agent           Agent
-	Tools           func() []Tool
-	RunTool         func(Business, string, map[string]any) (map[string]any, error)
-	MCP             func(http.ResponseWriter, io.Reader, string, MCPHost) error
-	Capabilities    func(string) map[string]any
-	SystemPrompt    string
+	ImageHosting ImageHosting
+	Manifests    map[string]Manifest
+	Policy       Policy
+	// PreferenceOptions 是内置布局额外支持的账号偏好值。
+	PreferenceOptions map[string][]string
+	Samples           map[string]*Package
+	OfficialCatalog   CatalogSource
+	Providers         map[string][2]string
+	Model             ModelProvider
+	Agent             Agent
+	Tools             func() []Tool
+	RunTool           func(Business, string, map[string]any) (map[string]any, error)
+	MCP               func(http.ResponseWriter, io.Reader, string, MCPHost) error
+	Capabilities      func(string) map[string]any
+	SystemPrompt      string
 }
