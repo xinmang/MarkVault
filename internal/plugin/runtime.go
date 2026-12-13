@@ -19,6 +19,7 @@ import (
 var bootstrap string
 
 const DenoVersion = "2.9.8"
+const startupTimeout = 10 * time.Second
 
 type Broker func(context.Context, string, map[string]any) (any, error)
 type requestKey struct{ user, plugin, connection string }
@@ -40,7 +41,8 @@ func NewRuntime(path string) *Runtime {
 	return r
 }
 func (r *Runtime) Available() bool {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	// 版本检查与 Worker 启动使用同一时限，避免挂载盘或跨架构冷启动时误判。
+	ctx, cancel := context.WithTimeout(context.Background(), startupTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, r.Path, "--version")
 	raw, err := cmd.Output()
@@ -127,10 +129,12 @@ func (r *Runtime) CallWithTimeout(parent context.Context, user, id, code, method
 	if err != nil {
 		return nil, err
 	}
+	defer stdin.Close()
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
 	}
+	defer stdout.Close()
 	cmd.Stderr = io.Discard
 	r.mu.Lock()
 	key := user + "/" + id
@@ -154,7 +158,7 @@ func (r *Runtime) CallWithTimeout(parent context.Context, user, id, code, method
 	if err = cmd.Start(); err != nil {
 		return nil, errors.New("Deno 运行时不可用")
 	}
-	defer func() { stdin.Close(); _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	encoder := json.NewEncoder(stdin)
 	if err = encoder.Encode(map[string]any{"type": "start", "code": base64.StdEncoding.EncodeToString([]byte(code)), "method": method, "args": args}); err != nil {
 		return nil, err
@@ -175,10 +179,13 @@ func (r *Runtime) CallWithTimeout(parent context.Context, user, id, code, method
 		}
 		switch msg.Type {
 		case "result":
-			return msg.Value, nil
+			return msg.Value, ctx.Err()
 		case "error":
 			return nil, errors.New("插件执行失败")
 		case "rpc":
+			if broker == nil {
+				return nil, errors.New("预检不允许调用宿主")
+			}
 			calls++
 			if calls > 100 {
 				return nil, errors.New("插件调用配额超限")

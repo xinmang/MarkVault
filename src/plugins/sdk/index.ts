@@ -1,4 +1,15 @@
-export interface PluginSDK {
+export interface LifecycleSDK {
+  onDispose(callback: () => Promise<void> | void): void
+}
+export interface LifecycleEvent {
+  id: string
+  version: string
+  previousVersion: string | null
+}
+export type LifecycleHook = (sdk: LifecycleSDK, event: LifecycleEvent) => Promise<void> | void
+export interface PluginSDK extends LifecycleSDK {
+  /** 只在服务端会话激活期间注册，返回幂等的停止函数。 */
+  every(intervalMs: number, callback: (signal: AbortSignal) => Promise<void> | void): () => void
   config(): Promise<Record<string, unknown>>
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
   call(tool: string, args: Record<string, unknown>): Promise<unknown>

@@ -3,6 +3,7 @@ package plugin
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -25,23 +26,37 @@ type Session struct {
 	mu         sync.Mutex
 	broker     Broker
 	callCtx    context.Context
-	scope      int
+	scope      string
 	background Broker
 	result     chan sessionMessage
 	done       chan struct{}
 	closeOnce  sync.Once
 }
 type sessionMessage struct {
-	Scope  int
-	Type   string
-	ID     int
-	Method string
-	Args   map[string]any
-	Value  any
+	HasTasks bool
+	Scope    string
+	Type     string
+	ID       int
+	Method   string
+	Args     map[string]any
+	Value    any
 }
 
 func (r *Runtime) Open(parent context.Context, user, id, code string, broker Broker) (*Session, error) {
+	return r.open(parent, parent, user, id, code, broker)
+}
+
+// OpenSession 仅在启动阶段绑定请求，成功后由注册表管理会话寿命。
+func (r *Runtime) OpenSession(start context.Context, user, id, code string, broker Broker) (*Session, error) {
+	return r.open(context.Background(), start, user, id, code, broker)
+}
+
+func (r *Runtime) open(parent, start context.Context, user, id, code string, broker Broker) (*Session, error) {
 	ctx, cancel := context.WithCancel(parent)
+	startup, finish := context.WithTimeout(start, startupTimeout)
+	defer finish()
+	detach := context.AfterFunc(startup, cancel)
+	defer detach()
 	select {
 	case r.slots <- struct{}{}:
 	case <-ctx.Done():
@@ -116,15 +131,30 @@ func (r *Runtime) Open(parent context.Context, user, id, code string, broker Bro
 		defer cmd.Process.Kill()
 		scanner := bufio.NewScanner(stdout)
 		scanner.Buffer(make([]byte, 4096), 1<<20)
+		// 后台请求共享固定窗口，既不借用前台额度，也不刷新空闲期限。
+		var window time.Time
+		calls := 0
 		for scanner.Scan() {
 			var msg sessionMessage
 			if json.Unmarshal(scanner.Bytes(), &msg) != nil {
 				return
 			}
+			if msg.Type == "ready" && msg.HasTasks {
+				window = time.Now()
+			}
 			if msg.Type == "rpc" {
+				if msg.Scope == "" && !window.IsZero() {
+					if time.Since(window) >= time.Minute {
+						window, calls = time.Now(), 0
+					}
+					calls++
+					if calls > 100 {
+						return
+					}
+				}
 				s.mu.Lock()
 				b, parent := s.background, ctx
-				if msg.Scope != 0 {
+				if msg.Scope != "" {
 					b = nil
 					if msg.Scope == s.scope && s.broker != nil {
 						b, parent = s.broker, s.callCtx
@@ -132,11 +162,13 @@ func (r *Runtime) Open(parent context.Context, user, id, code string, broker Bro
 				}
 				s.mu.Unlock()
 				rpcCtx, rpcCancel := context.WithTimeout(parent, 30*time.Second)
+				stop := context.AfterFunc(ctx, rpcCancel)
 				var value any
 				e := errors.New("调用上下文已失效")
 				if b != nil {
 					value, e = b(rpcCtx, msg.Method, msg.Args)
 				}
+				stop()
 				rpcCancel()
 				response := map[string]any{"type": "response", "id": msg.ID, "value": value}
 				if e != nil {
@@ -147,12 +179,12 @@ func (r *Runtime) Open(parent context.Context, user, id, code string, broker Bro
 				}
 				continue
 			}
+			if msg.Type != "result" && msg.Type != "ready" {
+				return
+			}
 			select {
 			case s.result <- msg:
 			case <-ctx.Done():
-				return
-			}
-			if msg.Type == "error" || msg.Type == "disposed" {
 				return
 			}
 		}
@@ -161,20 +193,24 @@ func (r *Runtime) Open(parent context.Context, user, id, code string, broker Bro
 		s.Close()
 		return nil, err
 	}
-	timer := time.NewTimer(10 * time.Second)
-	defer timer.Stop()
 	select {
 	case msg := <-s.result:
-		if msg.Type == "ready" {
+		if msg.Type == "ready" && detach() && startup.Err() == nil && s.Alive() {
 			return s, nil
 		}
 	case <-s.done:
-	case <-timer.C:
 	case <-ctx.Done():
 	}
-	s.Close()
+	cancel()
+	<-s.done
+	if startup.Err() != nil {
+		return nil, startup.Err()
+	}
 	return nil, errors.New("插件启动失败或超时")
 }
+
+func (s *Session) Done() <-chan struct{} { return s.done }
+
 func (s *Session) send(v any) error {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
@@ -209,17 +245,20 @@ func (s *Session) Call(ctx context.Context, method string, args map[string]any, 
 	s.mu.Lock()
 	s.broker = broker
 	s.callCtx = ctx
-	s.scope++
+	s.scope = rand.Text()
 	scope := s.scope
 	s.mu.Unlock()
-	defer func() { s.mu.Lock(); s.broker = nil; s.mu.Unlock() }()
+	defer func() { s.mu.Lock(); s.broker, s.callCtx = nil, nil; s.mu.Unlock() }()
+	stop := context.AfterFunc(ctx, s.cancel)
+	defer stop()
 	if err := s.send(map[string]any{"type": "invoke", "scope": scope, "method": method, "args": args}); err != nil {
+		s.cancel()
 		return nil, err
 	}
 	select {
 	case msg := <-s.result:
 		if msg.Type == "result" {
-			return msg.Value, nil
+			return msg.Value, ctx.Err()
 		}
 		return nil, errors.New("插件执行失败")
 	case <-s.done:
@@ -231,15 +270,12 @@ func (s *Session) Call(ctx context.Context, method string, args map[string]any, 
 }
 func (s *Session) Close() {
 	s.closeOnce.Do(func() {
-		_ = s.send(map[string]any{"type": "dispose"})
-		timer := time.NewTimer(time.Second)
+		// 先启动看门狗，发送和清理共同受限，管道阻塞时也能释放进程。
+		timer := time.AfterFunc(time.Second, s.cancel)
 		defer timer.Stop()
-		select {
-		case <-s.done:
-		case <-timer.C:
-			s.cancel()
-			<-s.done
+		if s.Alive() {
+			_ = s.send(map[string]any{"type": "dispose"})
 		}
-		s.cancel()
+		<-s.done
 	})
 }
