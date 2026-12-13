@@ -1,4 +1,4 @@
-import { PLUGIN_CATEGORIES, type PluginManifest } from './plugin-types'
+import { PLUGIN_CATEGORIES, THEME_SCOPES, type PluginManifest } from './plugin-types'
 
 const ids = /^[a-z][a-z0-9-]{1,39}\.[a-z][a-z0-9-]{1,59}$/
 const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
@@ -45,6 +45,18 @@ export function safePluginPath(value: string): boolean {
 }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+export function validThemeTokens(value: unknown): value is Record<string, string> {
+  return (
+    record(value) &&
+    Object.entries(value).every(
+      ([key, token]) =>
+        /^--[a-z][a-z0-9-]{0,60}$/.test(key) &&
+        typeof token === 'string' &&
+        /^[a-zA-Z0-9#(),.% /-]{1,120}$/.test(token) &&
+        !/url/i.test(token)
+    )
+  )
 }
 function schemaValid(value: unknown, depth = 0): boolean {
   if (!record(value) || depth > 12) return false
@@ -116,6 +128,7 @@ export function validatePluginManifest(value: unknown): value is PluginManifest 
           'category',
           'icon',
           'server',
+          'lifecycle',
           'dependencies',
           'permissions',
           'settings',
@@ -161,6 +174,14 @@ export function validatePluginManifest(value: unknown): value is PluginManifest 
   )
     return false
   if (
+    value.lifecycle !== undefined &&
+    (!Array.isArray(value.lifecycle) ||
+      (value.lifecycle.length > 0 && !value.server) ||
+      value.lifecycle.some((hook) => hook !== 'install' && hook !== 'upgrade') ||
+      new Set(value.lifecycle).size !== value.lifecycle.length)
+  )
+    return false
+  if (
     !Array.isArray(value.permissions) ||
     value.permissions.some((p) => !pluginPermissions.includes(p)) ||
     new Set(value.permissions).size !== value.permissions.length
@@ -186,9 +207,17 @@ export function validatePluginManifest(value: unknown): value is PluginManifest 
       !record(c) ||
       Object.keys(c).some(
         (key) =>
-          !['id', 'kind', 'title', 'entry', 'slot', 'tokens', 'inputSchema', 'animation'].includes(
-            key
-          )
+          ![
+            'id',
+            'kind',
+            'title',
+            'entry',
+            'slot',
+            'tokens',
+            'scopes',
+            'inputSchema',
+            'animation',
+          ].includes(key)
       )
     )
       return false
@@ -217,15 +246,16 @@ export function validatePluginManifest(value: unknown): value is PluginManifest 
       return false
     if (['page', 'panel', 'background', 'action'].includes(String(c.kind)) && !c.entry) return false
     if (['tool', 'agent', 'provider'].includes(String(c.kind)) && !value.server) return false
+    if (c.tokens !== undefined && !validThemeTokens(c.tokens)) return false
     if (
-      c.tokens !== undefined &&
-      (!record(c.tokens) ||
-        Object.entries(c.tokens).some(
-          ([key, token]) =>
-            !/^--[a-z][a-z0-9-]{0,60}$/.test(key) ||
-            typeof token !== 'string' ||
-            !/^[a-zA-Z0-9#(),.% /-]{1,120}$/.test(token) ||
-            /url/i.test(token)
+      c.scopes !== undefined &&
+      (c.kind !== 'theme' ||
+        !record(c.scopes) ||
+        Object.entries(c.scopes).some(
+          ([scope, tokens]) =>
+            !THEME_SCOPES.some((name) => name === scope) ||
+            !validThemeTokens(tokens) ||
+            Object.keys(tokens).length === 0
         ))
     )
       return false

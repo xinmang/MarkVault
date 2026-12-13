@@ -22,20 +22,32 @@ var tokenName = regexp.MustCompile(`^--[a-z][a-z0-9-]{0,60}$`)
 var tokenValue = regexp.MustCompile(`^[a-zA-Z0-9#(),.% /-]{1,120}$`)
 
 type Contribution struct {
-	Animation   *Animation        `json:"animation,omitempty"`
-	ID          string            `json:"id"`
-	Kind        string            `json:"kind"`
-	Title       string            `json:"title"`
-	Entry       string            `json:"entry,omitempty"`
-	Slot        string            `json:"slot,omitempty"`
-	Tokens      map[string]string `json:"tokens,omitempty"`
-	InputSchema map[string]any    `json:"inputSchema,omitempty"`
+	Animation   *Animation                   `json:"animation,omitempty"`
+	ID          string                       `json:"id"`
+	Kind        string                       `json:"kind"`
+	Title       string                       `json:"title"`
+	Entry       string                       `json:"entry,omitempty"`
+	Slot        string                       `json:"slot,omitempty"`
+	Tokens      map[string]string            `json:"tokens,omitempty"`
+	Scopes      map[string]map[string]string `json:"scopes,omitempty"`
+	InputSchema map[string]any               `json:"inputSchema,omitempty"`
 }
 type Animation struct {
 	Target   string `json:"target"`
 	Effect   string `json:"effect"`
 	Duration int    `json:"duration"`
 }
+
+// LifecycleHooks 区分省略字段与显式 null，保持与前端清单一致。
+type LifecycleHooks []string
+
+func (hooks *LifecycleHooks) UnmarshalJSON(raw []byte) error {
+	if bytes.Equal(raw, []byte("null")) {
+		return errors.New("lifecycle 必须是数组")
+	}
+	return json.Unmarshal(raw, (*[]string)(hooks))
+}
+
 type Manifest struct {
 	ID          string `json:"id"`
 	Version     string `json:"version"`
@@ -47,6 +59,7 @@ type Manifest struct {
 	Category     string            `json:"category,omitempty"`
 	Icon         string            `json:"icon,omitempty"`
 	Server       string            `json:"server,omitempty"`
+	Lifecycle    LifecycleHooks    `json:"lifecycle,omitempty"`
 	Dependencies map[string]string `json:"dependencies,omitempty"`
 	Permissions  []string          `json:"permissions"`
 	Settings     map[string]any    `json:"settings,omitempty"`
@@ -95,6 +108,15 @@ func ParseManifest(raw []byte) (Manifest, error) {
 	}
 	return m, m.Validate()
 }
+func validThemeTokens(tokens map[string]string) bool {
+	for key, value := range tokens {
+		if !tokenName.MatchString(key) || !tokenValue.MatchString(value) || strings.Contains(strings.ToLower(value), "url") {
+			return false
+		}
+	}
+	return true
+}
+
 func (m Manifest) Validate() error {
 	if m.Permissions == nil {
 		return errors.New("permissions 必须为数组")
@@ -110,6 +132,11 @@ func (m Manifest) Validate() error {
 	}
 	if m.Server != "" && (!SafePath(m.Server) || !strings.HasSuffix(m.Server, ".js")) {
 		return errors.New("服务端入口必须是包内 JavaScript 文件")
+	}
+	for i, hook := range m.Lifecycle {
+		if m.Server == "" || (hook != "install" && hook != "upgrade") || Has(m.Lifecycle[:i], hook) {
+			return errors.New("生命周期回调需要服务端入口，且仅支持不重复的 install、upgrade")
+		}
 	}
 	seen := map[string]bool{}
 	for _, p := range m.Permissions {
@@ -146,9 +173,12 @@ func (m Manifest) Validate() error {
 		if Has([]string{"tool", "agent", "provider"}, c.Kind) && m.Server == "" {
 			return errors.New("服务端贡献缺少入口")
 		}
-		for key, value := range c.Tokens {
-			if !tokenName.MatchString(key) || !tokenValue.MatchString(value) || strings.Contains(strings.ToLower(value), "url") {
-				return errors.New("主题只接受安全设计变量")
+		if !validThemeTokens(c.Tokens) {
+			return errors.New("主题只接受安全设计变量")
+		}
+		for scope, tokens := range c.Scopes {
+			if c.Kind != "theme" || !Has([]string{"cards", "buttons", "tags", "navigation"}, scope) || len(tokens) == 0 || !validThemeTokens(tokens) {
+				return errors.New("主题区域或设计变量无效")
 			}
 		}
 		if c.InputSchema != nil {

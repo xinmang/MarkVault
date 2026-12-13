@@ -365,5 +365,216 @@
         }
       ]
     }
+  },
+  {
+    "name": "声明安装和升级回调",
+    "valid": true,
+    "manifest": {
+      "id": "example.lifecycle",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "生命周期",
+      "author": "测试",
+      "permissions": [],
+      "lifecycle": [
+        "install",
+        "upgrade"
+      ],
+      "contributes": [
+        {
+          "id": "test",
+          "kind": "theme",
+          "title": "主题"
+        }
+      ],
+      "server": "server.js"
+    }
+  },
+  {
+    "name": "生命周期缺少服务端入口",
+    "valid": false,
+    "manifest": {
+      "id": "example.lifecycle",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "生命周期",
+      "author": "测试",
+      "permissions": [],
+      "lifecycle": [
+        "install"
+      ],
+      "contributes": [
+        {
+          "id": "test",
+          "kind": "theme",
+          "title": "主题"
+        }
+      ]
+    }
+  },
+  {
+    "name": "生命周期重复",
+    "valid": false,
+    "manifest": {
+      "id": "example.lifecycle",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "生命周期",
+      "author": "测试",
+      "permissions": [],
+      "lifecycle": [
+        "upgrade",
+        "upgrade"
+      ],
+      "contributes": [
+        {
+          "id": "test",
+          "kind": "theme",
+          "title": "主题"
+        }
+      ],
+      "server": "server.js"
+    }
+  },
+  {
+    "name": "未知生命周期",
+    "valid": false,
+    "manifest": {
+      "id": "example.lifecycle",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "生命周期",
+      "author": "测试",
+      "permissions": [],
+      "lifecycle": [
+        "uninstall"
+      ],
+      "contributes": [
+        {
+          "id": "test",
+          "kind": "theme",
+          "title": "主题"
+        }
+      ],
+      "server": "server.js"
+    }
+  },
+  {
+    "name": "生命周期必须是数组",
+    "valid": false,
+    "manifest": {
+      "id": "example.lifecycle",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "生命周期",
+      "author": "测试",
+      "permissions": [],
+      "lifecycle": null,
+      "contributes": [
+        {
+          "id": "test",
+          "kind": "theme",
+          "title": "主题"
+        }
+      ],
+      "server": "server.js"
+    }
+  },
+  {
+    "name": "区域主题",
+    "valid": true,
+    "manifest": {
+      "id": "example.scopes",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "区域",
+      "author": "测试",
+      "permissions": [],
+      "contributes": [
+        {
+          "id": "theme",
+          "kind": "theme",
+          "title": "主题",
+          "scopes": {
+            "buttons": {
+              "--primary": "#123456"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "主题区域不可指定任意选择器",
+    "valid": false,
+    "manifest": {
+      "id": "example.scopes",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "区域",
+      "author": "测试",
+      "permissions": [],
+      "contributes": [
+        {
+          "id": "theme",
+          "kind": "theme",
+          "title": "主题",
+          "scopes": {
+            "body": {
+              "--primary": "red"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "主题区域不允许外部资源",
+    "valid": false,
+    "manifest": {
+      "id": "example.scopes",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "区域",
+      "author": "测试",
+      "permissions": [],
+      "contributes": [
+        {
+          "id": "theme",
+          "kind": "theme",
+          "title": "主题",
+          "scopes": {
+            "cards": {
+              "--card": "url(test)"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "非主题贡献不允许区域样式",
+    "valid": false,
+    "manifest": {
+      "id": "example.scopes",
+      "version": "1.0.0",
+      "api": "1.0.0",
+      "name": "区域",
+      "author": "测试",
+      "permissions": [],
+      "contributes": [
+        {
+          "id": "theme",
+          "kind": "page",
+          "title": "主题",
+          "scopes": {
+            "tags": {
+              "--primary": "green"
+            }
+          },
+          "entry": "index.html"
+        }
+      ]
+    }
   }
 ]

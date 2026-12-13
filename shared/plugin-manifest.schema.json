@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "MarkVault 插件清单 v1",
+  "if": { "required": ["lifecycle"], "properties": { "lifecycle": { "minItems": 1 } } },
+  "then": { "required": ["server"] },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -57,7 +59,13 @@
       "pattern": "^[a-z][a-z0-9-]{0,39}$"
     },
     "server": {
-      "type": "string"
+      "type": "string",
+      "pattern": "\\.js$"
+    },
+    "lifecycle": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["install", "upgrade"] }
     },
     "dependencies": {
       "type": "object",
@@ -91,6 +99,8 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "if": { "required": ["scopes"] },
+        "then": { "properties": { "kind": { "const": "theme" } } },
         "required": [
           "id",
           "kind",
@@ -130,6 +140,16 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
+            }
+          },
+          "scopes": {
+            "type": "object",
+            "propertyNames": { "enum": ["cards", "buttons", "tags", "navigation"] },
+            "additionalProperties": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "pattern": "^--[a-z][a-z0-9-]{0,60}$" },
+              "additionalProperties": { "type": "string", "pattern": "^[a-zA-Z0-9#(),.% /-]{1,120}$", "not": { "pattern": "[uU][rR][lL]" } }
             }
           },
           "inputSchema": {

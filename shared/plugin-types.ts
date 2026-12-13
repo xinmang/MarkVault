@@ -9,6 +9,8 @@ export type PluginKind =
   | 'agent'
   | 'tool'
   | 'mcp'
+export const THEME_SCOPES = ['cards', 'buttons', 'tags', 'navigation'] as const
+export type ThemeScope = (typeof THEME_SCOPES)[number]
 export interface PluginContribution {
   animation?: {
     target: 'cards' | 'buttons' | 'tags'
@@ -21,6 +23,7 @@ export interface PluginContribution {
   entry?: string
   slot?: string
   tokens?: Record<string, string>
+  scopes?: Partial<Record<ThemeScope, Record<string, string>>>
   inputSchema?: Record<string, unknown>
 }
 export const PLUGIN_CATEGORIES = [
@@ -45,6 +48,7 @@ export interface PluginManifest {
   /** 展示用图标名（小写连字符），未知名称显示默认图标。 */
   icon?: string
   server?: string
+  lifecycle?: ('install' | 'upgrade')[]
   dependencies?: Record<string, string>
   permissions: string[]
   settings?: Record<string, unknown>
