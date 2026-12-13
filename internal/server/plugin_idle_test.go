@@ -30,14 +30,22 @@ func TestPluginIdleDeadline(t *testing.T) {
 		u.mu.Unlock()
 		// 模拟旧回调在定时器更新后才拿到账号锁。
 		s.expirePluginUser("0", u, generation)
+		// 虚拟时间推进不代替互斥同步。按回收路径的锁顺序读取定时器和账号索引。
+		snapshot := func() (int, *userPlugins, bool) {
+			u.mu.Lock()
+			defer u.mu.Unlock()
+			s.lifecycleMu.Lock()
+			defer s.lifecycleMu.Unlock()
+			return len(s.pluginUsers), s.pluginUsers["0"], u.idle != nil
+		}
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		if len(s.pluginUsers) != 1 || s.pluginUsers["0"] != u || u.idle == nil {
+		if count, current, active := snapshot(); count != 1 || current != u || !active {
 			t.Fatal("空闲账号未全部移除，或误删了已续期账号")
 		}
 		time.Sleep(4 * time.Minute)
 		synctest.Wait()
-		if len(s.pluginUsers) != 0 || u.idle != nil {
+		if count, _, active := snapshot(); count != 0 || active {
 			t.Fatal("续期后没有按新期限回收")
 		}
 	})
