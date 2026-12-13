@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
+import { testPublicShare } from './test-public-share-browser.mjs'
 import { testBuiltinViews } from './test-builtin-views-browser.mjs'
 import { testBuiltinPanels } from './test-builtin-panels-browser.mjs'
 import { testBuiltinVisuals } from './test-builtin-visuals-browser.mjs'
@@ -113,7 +114,7 @@ try {
   console.log('通过：市场安装、授权、iframe SDK、父页 DOM 隔离、消息伪造、刷新恢复、停用、安全模式和移动端布局')
 
   // 首个账号创建后站点会关闭注册。复用一次性账号，各组测试分别在新页面中进行。
-  for (const run of [testBuiltinViews, testBuiltinPanels, testBuiltinVisuals, testCommunityVisuals]) {
+  for (const run of [testBuiltinViews, testBuiltinPanels, testBuiltinVisuals, testCommunityVisuals, testPublicShare]) {
     await page.close()
     page = await context.newPage()
     await run(page, base, (path, body, method) => api(path, body, login.access_token, method))
