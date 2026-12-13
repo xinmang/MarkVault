@@ -62,6 +62,9 @@
   "install": "Administrator installation",
   "installNote": "Users must grant access after installation. Custom sources are marked community. ZIP limit: 16 MiB.",
   "releaseURL": "Pinned GitHub Release asset URL",
+  "releaseSHA256": "SHA-256 (optional)",
+  "releaseSHA256Hint": "Enter the SHA-256 checksum from the publisher to verify the ZIP file before installation.",
+  "releaseSHA256Invalid": "Enter exactly 64 hexadecimal characters (0–9, a–f, A–F) or leave SHA-256 blank.",
   "installRelease": "Install from Release",
   "installZip": "Upload plugin ZIP",
   "tooLarge": "Package exceeds 16 MiB",
@@ -256,7 +259,9 @@
     "install": "Install",
     "sourceLabel": "Catalog URL",
     "sourcePlaceholder": "HTTPS catalog JSON URL",
-    "refresh": "Refresh catalog"
+    "refreshOfficial": "Refresh official catalog",
+    "refreshed": "Catalog refreshed. Online entries: {{count}}.",
+    "refresh": "Refresh custom catalog"
   },
   "featureUnavailable": "This feature is not enabled",
   "featureUnavailableHint": "Turn this feature on in Settings to use it. Optional features are hidden temporarily in safe mode.",

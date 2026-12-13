@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -75,6 +75,11 @@ export function PluginsPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [url, setURL] = useState('')
+  const [digest, setDigest] = useState('')
+  const digestHintId = useId()
+  const sha256 = digest.trim().toLowerCase()
+  const invalidDigest = sha256 !== '' && !/^[a-f0-9]{64}$/.test(sha256)
+  const canInstallRelease = !busy && url.trim() !== '' && !invalidDigest
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true)
     setError('')
@@ -244,23 +249,54 @@ export function PluginsPage() {
             {t('install')}
           </h2>
           <p className="text-muted-foreground text-sm">{t('installNote')}</p>
-          <div className="flex flex-wrap gap-3">
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => setURL(e.target.value)}
-              placeholder="https://github.com/owner/repo/releases/download/v1.0.0/plugin.zip"
-              className="flex-1 min-w-0 border border-border rounded-lg p-2 bg-transparent"
-              aria-label={t('releaseURL')}
-            />
-            <button
-              disabled={busy || !url}
-              className="btn btn-primary"
-              onClick={() => void run(() => apiClient.post('/plugin-admin/install', { url }))}
+          <form
+            className="grid grid-cols-1 items-end gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!canInstallRelease) return
+              const source = { url: url.trim() }
+              void run(() =>
+                apiClient.post('/plugin-admin/install', sha256 ? { ...source, sha256 } : source)
+              )
+            }}
+          >
+            <label className="flex min-w-0 flex-col gap-1 text-sm">
+              {t('releaseURL')}
+              <input
+                type="url"
+                required
+                value={url}
+                onChange={(e) => setURL(e.target.value)}
+                placeholder="https://github.com/owner/repo/releases/download/v1.0.0/plugin.zip"
+                className="w-full min-w-0 border border-border rounded-lg p-2 bg-transparent"
+              />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-sm">
+              {t('releaseSHA256')}
+              <input
+                type="text"
+                name="sha256"
+                value={digest}
+                onChange={(e) => setDigest(e.target.value)}
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={invalidDigest}
+                aria-describedby={digestHintId}
+                className="w-full min-w-0 border border-border rounded-lg p-2 bg-transparent font-mono aria-invalid:border-red-500"
+              />
+            </label>
+            <p
+              id={digestHintId}
+              aria-live="polite"
+              className={`text-sm lg:col-span-full lg:row-start-2 ${invalidDigest ? 'text-red-500' : 'text-muted-foreground'}`}
             >
+              {t(invalidDigest ? 'releaseSHA256Invalid' : 'releaseSHA256Hint')}
+            </p>
+            <button type="submit" disabled={!canInstallRelease} className="btn btn-primary">
               {t('installRelease')}
             </button>
-          </div>
+          </form>
           <label className="btn btn-secondary inline-flex gap-2 cursor-pointer">
             <Upload size={18} />
             {t('installZip')}

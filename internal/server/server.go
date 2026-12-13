@@ -29,20 +29,21 @@ import (
 
 type object = map[string]any
 type Server struct {
-	handler         http.Handler
-	lifecycleMu     sync.Mutex
-	closeOnce       sync.Once
-	pluginsClosed   bool // 由 lifecycleMu 保护，关闭期间不再接受新的脚本宿主和订阅。
-	pluginUsers     map[string]*userPlugins
-	mcpWatches      map[string]*mcpWatch
-	imageClient     func(string) *http.Client
-	bundle          plugin.Bundle
-	plugins         *plugin.Store
-	pluginRuntime   *plugin.Runtime
-	db              *sql.DB
-	config          config.Config
-	log             *slog.Logger
-	lastRateCleanup atomic.Int64
+	handler          http.Handler
+	lifecycleMu      sync.Mutex
+	closeOnce        sync.Once
+	pluginsClosed    bool // 由 lifecycleMu 保护，关闭期间不再接受新的脚本宿主和订阅。
+	pluginUsers      map[string]*userPlugins
+	mcpWatches       map[string]*mcpWatch
+	imageClient      func(string) *http.Client
+	newCatalogClient func() *http.Client
+	bundle           plugin.Bundle
+	plugins          *plugin.Store
+	pluginRuntime    *plugin.Runtime
+	db               *sql.DB
+	config           config.Config
+	log              *slog.Logger
+	lastRateCleanup  atomic.Int64
 	// importBusy 保证同一时间只有一个导入事务占用 SQLite 的唯一连接。
 	importBusy atomic.Bool
 	// snapshotSlots 限制同时解码的快照请求数，单个请求最多占用数百 MB 内存。
@@ -66,6 +67,7 @@ func New(db *sql.DB, cfg config.Config, logger *slog.Logger, bundle plugin.Bundl
 	s := &Server{bundle: bundle, db: db, config: cfg, log: logger, snapshotSlots: make(chan struct{}, 2)}
 	s.pluginRuntime = plugin.NewRuntime(cfg.DenoPath)
 	s.imageClient = s.mcpHTTPClient
+	s.newCatalogClient = pluginHTTPClient
 	s.plugins = &plugin.Store{DB: db, Builtins: bundle.Manifests, RuntimeAvailable: s.pluginRuntime.Available()}
 	s.plugins.ValidateConfig = func(value, schema object) error { return validateSchema(value, schema, "config") }
 	s.plugins.OfficialDigests = map[string]bool{}

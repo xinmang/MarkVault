@@ -161,6 +161,7 @@ func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
 	}
 	var raw []byte
 	var err error
+	var expectedDigest string
 	source := "offline"
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/zip") {
 		r.Body = http.MaxBytesReader(w, r.Body, plugin.MaxArchive)
@@ -173,18 +174,15 @@ func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
 		if err = decode(w, r, &input); err != nil {
 			return err
 		}
-		u, e := url.Parse(input.URL)
-		if e != nil || u.Scheme != "https" || u.Host != "github.com" || !strings.Contains(u.Path, "/releases/download/") || strings.Contains(u.Path, "/latest/") {
+		if !validReleaseAsset(input.URL) {
 			return problem(400, "必须使用固定 GitHub Release ZIP 资产地址")
+		}
+		expectedDigest = strings.ToLower(input.SHA256)
+		if expectedDigest != "" && !catalogDigest.MatchString(expectedDigest) {
+			return problem(400, "插件摘要格式无效")
 		}
 		raw, err = s.pluginDownload(r.Context(), input.URL)
 		source = input.URL
-		if err == nil && input.SHA256 != "" {
-			p, e := plugin.ReadPackage(raw)
-			if e != nil || !strings.EqualFold(p.Digest, input.SHA256) {
-				return problem(400, "插件摘要不匹配")
-			}
-		}
 	}
 	if err != nil {
 		return problem(400, "读取插件包失败")
@@ -192,6 +190,9 @@ func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
 	p, err := plugin.ReadPackage(raw)
 	if err != nil {
 		return problem(400, err.Error())
+	}
+	if expectedDigest != "" && p.Digest != expectedDigest {
+		return problem(400, "插件摘要不匹配")
 	}
 	err = s.plugins.InstallWithRuntime(r.Context(), userID(r), p, source, s.pluginRuntime)
 	if err != nil {
@@ -525,7 +526,7 @@ func pluginHTTPClient() *http.Client {
 	return &http.Client{Transport: transport, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("不允许重定向") }}
 }
 func (s *Server) pluginDownload(ctx context.Context, address string) ([]byte, error) {
-	client := pluginHTTPClient()
+	client := s.newCatalogClient()
 	defer client.CloseIdleConnections()
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) > 3 {

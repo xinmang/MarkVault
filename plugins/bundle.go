@@ -7,7 +7,7 @@ func Bundle() plugin.Bundle {
 	tools := Tools()
 	return plugin.Bundle{
 		Manifests: Builtins(), Policy: Policy(),
-		ImageHosting: HTTPImageHosting{}, Samples: Samples(), Providers: ModelProviders,
+		ImageHosting: HTTPImageHosting{}, Samples: Samples(), OfficialCatalog: officialCatalog, Providers: ModelProviders,
 		Model: ModelAdapter{}, Agent: Assistant{},
 		Tools: func() []plugin.Tool { return append([]plugin.Tool(nil), tools...) }, RunTool: RunTool,
 		MCP: MCP, Capabilities: AgentCapabilities, SystemPrompt: AgentSystemPrompt,

@@ -11,6 +11,9 @@ import (
 	"strings"
 )
 
+// 与 offline、bundled-catalog、直接下载的 HTTPS 地址区分，保留每个版本安装时的来源及资产地址。
+const OfficialCatalogSource = "official-catalog:"
+
 type State struct {
 	RuntimeStatus   string         `json:"runtimeStatus,omitempty"`
 	LastError       string         `json:"lastError,omitempty"`
@@ -108,7 +111,7 @@ func (s *Store) list(ctx context.Context, db stateReader, user string) ([]State,
 		st.Disabled = disabled
 		st.Previous = previous
 		st.Digest = digest.String
-		if st.Origin != "builtin" && s.OfficialDigests[st.Digest] {
+		if st.Origin != "builtin" && (s.OfficialDigests[st.Digest] || strings.HasPrefix(source, OfficialCatalogSource)) {
 			st.Origin = "official"
 		}
 		st.Revision = fmt.Sprintf("%s:%d:0", ver, gen)
