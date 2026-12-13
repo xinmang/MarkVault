@@ -4,22 +4,21 @@ import { DropdownMenu } from '@/components/common/DropdownMenu'
 import type { ShellPage } from '@/plugins/shells'
 import { SHELL_ICONS } from './registry'
 
-/**
- * 页面上的版式切换按钮：列出默认骨架和正在运行的版式插件。
- * 没有启用任何版式插件时不显示。
- */
+/** 仅展示调用方提供的版式和默认骨架，选项为空时隐藏入口。 */
 export function ShellSwitcher({
   page,
   active,
   available,
   onSelect,
   className,
+  disabled,
 }: {
   page: ShellPage
   active: string
   available: readonly string[]
   onSelect: (name: string) => void
   className: string
+  disabled?: boolean
 }) {
   const { t } = useTranslation('plugins')
   if (available.length === 0) return null
@@ -32,6 +31,7 @@ export function ShellSwitcher({
           type="button"
           className={`workspace-shell-switcher ${page === 'tabs' ? 'tab-toolbar-action lg-feedback' : ''} ${className}`}
           data-lg-tone={page === 'tabs' ? 'neutral' : undefined}
+          disabled={disabled}
           title={label}
           aria-label={label}
           aria-haspopup="menu"
@@ -46,6 +46,7 @@ export function ShellSwitcher({
           label: t(`shells.${page}.${name}.name`),
           icon: <Icon className="w-4 h-4" aria-hidden="true" />,
           selected: name === active,
+          disabled,
           onClick: () => onSelect(name),
         }
       })}

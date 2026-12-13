@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PluginState } from '../shared/plugin-types'
 import type { Bookmark, Tag } from '../src/lib/types'
+import { pluginAPI } from '../src/plugins/api'
 import { PluginContext } from '../src/plugins/context'
 import { getBuiltinNavigation, getPluginCategory } from '../src/plugins/navigation'
 import {
@@ -58,7 +59,13 @@ function plugin(id: string, overrides: Partial<PluginState> = {}): PluginState {
   }
 }
 
-function probe<Result>(read: () => Result, plugins: PluginState[], safe = false): Result {
+function probe<Result>(
+  read: () => Result,
+  plugins: PluginState[],
+  safe = false,
+  refresh: () => Promise<unknown> = async () => undefined,
+  ready = true
+): Result {
   let result: Result | undefined
   function Probe() {
     result = read()
@@ -70,9 +77,9 @@ function probe<Result>(read: () => Result, plugins: PluginState[], safe = false)
       {
         value: {
           directory: { plugins, admin: false, apiVersion: '1.0.0', runtimeAvailable: true },
-          ready: true,
+          ready,
           safe,
-          refresh: async () => undefined,
+          refresh,
         },
       },
       createElement(Probe)
@@ -126,7 +133,7 @@ describe('页面版式插件', () => {
     expect(parseShellPlugin('home-reader')).toEqual({ page: 'home', name: 'reader' })
   })
 
-  it('只有正在运行的版式可用，安全模式回到默认骨架', () => {
+  it('只有正在运行的版式参与默认选择，安全模式回到默认骨架', () => {
     const plugins = [
       plugin('home-reader'),
       plugin('home-topbar', { enabled: false, status: 'disabled' }),
@@ -142,6 +149,7 @@ describe('页面版式插件', () => {
     expect([...probe(() => useRunningShellPlugins(false), plugins)]).toEqual([])
     const home = probe(() => usePageShell('home'), plugins)
     expect(home.available).toEqual(['reader'])
+    expect(home.selectable).toEqual(['topbar', 'reader'])
     expect(home.active).toBe('reader')
     expect(probe(() => usePageShell('tabs'), plugins).active).toBe('wall')
     expect(probe(() => usePageShell('home'), plugins, true).active).toBe('default')
@@ -157,7 +165,7 @@ describe('页面版式插件', () => {
     expect(resolveShell('不存在', ['launchpad'])).toBe('default')
   })
 
-  it('没有启用版式插件时不显示切换按钮', () => {
+  it('切换按钮无需插件目录即可展示显式选项，仅在选项为空时隐藏', () => {
     const render = (available: string[]) =>
       renderToStaticMarkup(
         <ShellSwitcher
@@ -170,6 +178,129 @@ describe('页面版式插件', () => {
       )
     expect(render([])).toBe('')
     expect(render(['topbar'])).toContain('shells.switch')
+  })
+})
+
+describe('页面版式按需开启', () => {
+  const inactive = (id: string) => plugin(id, { enabled: false, status: 'disabled' })
+  function trackSelection() {
+    const setItem = vi.fn()
+    vi.stubGlobal('window', { localStorage: { setItem }, dispatchEvent: vi.fn() })
+    return setItem
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('首次使用时按登记顺序列出两个页面各自全部版式，不开启任何插件', () => {
+    const save = vi.spyOn(pluginAPI, 'save')
+    const plugins = [...SHELL_PLUGIN_IDS].reverse().map(inactive)
+    for (const page of ['home', 'tabs'] as const) {
+      const shell = probe(() => usePageShell(page), plugins)
+      expect(shell.active).toBe('default')
+      expect(shell.available).toEqual([])
+      expect(shell.selectable).toEqual(page === 'home' ? HOME_SHELLS : TAB_SHELLS)
+    }
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['home', 'topbar', 'markvault:home_shell'],
+    ['tabs', 'wall', 'markvault:tab_shell'],
+  ] as const)('%s 菜单只开启所选版式，刷新完成后才写入偏好', async (page, name, key) => {
+    const write = trackSelection()
+    const target = { ...inactive(`${page}-${name}`), config: { count: 2 }, grants: ['test'] }
+    const save = vi.spyOn(pluginAPI, 'save').mockResolvedValue({})
+    const refresh = vi.fn(async () => {
+      expect(write).not.toHaveBeenCalled()
+    })
+    const shell = probe(
+      () => usePageShell(page),
+      [target, inactive(`${page}-canvas`)],
+      false,
+      refresh
+    )
+    await Promise.all([shell.select(name), shell.select('canvas')])
+    expect(save).toHaveBeenCalledExactlyOnceWith(target, true, target.config, target.grants)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(write).toHaveBeenCalledExactlyOnceWith(key, name)
+  })
+
+  it('已运行和默认版式只改本地选择，只有关闭画布开关才停用画布', async () => {
+    const write = trackSelection()
+    const canvas = plugin('home-canvas')
+    const save = vi.spyOn(pluginAPI, 'save').mockResolvedValue({})
+    const shell = probe(() => usePageShell('home'), [canvas])
+    await shell.select('canvas')
+    await shell.select('default')
+    expect(save).not.toHaveBeenCalled()
+    expect(write.mock.calls).toEqual([
+      ['markvault:home_shell', 'canvas'],
+      ['markvault:home_shell', 'default'],
+    ])
+    await shell.disable('canvas')
+    expect(save).toHaveBeenCalledExactlyOnceWith(canvas, false, canvas.config, canvas.grants)
+    expect(write).toHaveBeenLastCalledWith('markvault:home_shell', 'default')
+  })
+
+  it('管理员禁用、非内置、异常、缺失或未登记的版式不能通过菜单或直接调用开启', async () => {
+    const write = trackSelection()
+    const save = vi.spyOn(pluginAPI, 'save').mockResolvedValue({})
+    const shell = probe(
+      () => usePageShell('home'),
+      [
+        { ...inactive('home-topbar'), disabled: true },
+        { ...inactive('home-launchpad'), origin: 'community' },
+        plugin('home-reader', { status: 'failed' }),
+        inactive('home-unknown'),
+        inactive('tabs-wall'),
+      ]
+    )
+    expect(shell.selectable).toEqual([])
+    for (const name of [...HOME_SHELLS, 'unknown', 'wall']) await shell.select(name)
+    expect(save).not.toHaveBeenCalled()
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('安全模式和目录未就绪时既不能开启插件，也不覆盖保存的选择', async () => {
+    const write = trackSelection()
+    const save = vi.spyOn(pluginAPI, 'save').mockResolvedValue({})
+    const plugins = [inactive('home-topbar'), plugin('home-canvas')]
+    for (const shell of [
+      probe(() => usePageShell('home'), plugins, true),
+      probe(() => usePageShell('home'), plugins, false, undefined, false),
+    ]) {
+      expect(shell.selectable).toEqual([])
+      await shell.select('topbar')
+      await shell.select('default')
+      await shell.disable('canvas')
+    }
+    expect(save).not.toHaveBeenCalled()
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it('保存和刷新失败均提示错误且保留偏好，之后可以重试', async () => {
+    const write = trackSelection()
+    const report = vi.fn()
+    vi.spyOn(pluginAPI, 'save').mockRejectedValueOnce(new Error('保存失败')).mockResolvedValue({})
+    const refresh = vi
+      .fn()
+      .mockResolvedValueOnce({ isError: true, error: new Error('刷新失败') })
+      .mockResolvedValue({ isError: false })
+    const shell = probe(
+      () => usePageShell('home', report),
+      [inactive('home-reader')],
+      false,
+      refresh
+    )
+    await shell.select('reader')
+    expect(refresh).not.toHaveBeenCalled()
+    await shell.select('reader')
+    expect(report.mock.calls).toEqual([['保存失败'], ['刷新失败']])
+    expect(write).not.toHaveBeenCalled()
+    await shell.select('reader')
+    expect(write).toHaveBeenCalledExactlyOnceWith('markvault:home_shell', 'reader')
   })
 })
 

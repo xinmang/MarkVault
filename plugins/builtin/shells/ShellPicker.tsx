@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, LayoutTemplate } from 'lucide-react'
 import { SettingsSection } from '@/components/settings/SettingsSection'
 import { usePlugins } from '@/plugins/context'
-import { pluginAPI } from '@/plugins/api'
 import { useIsDesktop } from '@/hooks/useMediaQuery'
 import {
   DESKTOP_ONLY_SHELLS,
@@ -40,35 +38,14 @@ export function ShellPicker() {
 
 function ShellPickerGroup({ page }: { page: ShellPage }) {
   const { t } = useTranslation('plugins')
-  const { directory, refresh, safe } = usePlugins()
+  const { directory, ready, safe } = usePlugins()
   const shell = usePageShell(page)
   const isDesktop = useIsDesktop()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const pluginOf = (name: string) =>
-    directory?.plugins.find((item) => item.manifest.id === 'markvault.' + shellPluginId(page, name))
-  const choose = async (name: string) => {
-    setError('')
-    const plugin = name === 'default' ? undefined : pluginOf(name)
-    if (name !== 'default' && !plugin) return
-    if (plugin && !plugin.enabled) {
-      setBusy(true)
-      try {
-        await pluginAPI.save(plugin, true, plugin.config, plugin.grants)
-        await refresh()
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : t('error'))
-        return
-      } finally {
-        setBusy(false)
-      }
-    }
-    shell.select(name)
-  }
+  const { busy, error } = shell
   // 安全模式下页面实际使用默认版式，但这里仍显示已保存的选择，避免误以为选择丢失
   const selected = safe ? (shell.stored ?? 'default') : shell.active
   return (
-    <fieldset className="pshell-picker-group" disabled={busy || safe || !directory}>
+    <fieldset className="pshell-picker-group" disabled={busy || safe || !ready || !directory}>
       <legend className="pshell-picker-legend">{t(`shells.${page}.label`)}</legend>
       {error && (
         <p role="alert" className="pshell-picker-error">
@@ -78,7 +55,7 @@ function ShellPickerGroup({ page }: { page: ShellPage }) {
       <div className="interface-theme-grid pshell-picker-grid">
         {['default', ...shellNames(page)].map((name) => {
           const Icon = SHELL_ICONS[page][name]!
-          const unavailable = name !== 'default' && (pluginOf(name)?.disabled ?? !pluginOf(name))
+          const unavailable = name !== 'default' && !shell.canSelect(name)
           const checked = selected === name
           // 需要桌面宽度的版式在窄窗口下由页面退回默认骨架，这里说明原因，避免看起来像选择没生效
           const narrow =
@@ -98,7 +75,7 @@ function ShellPickerGroup({ page }: { page: ShellPage }) {
                 value={name}
                 checked={checked}
                 disabled={unavailable}
-                onChange={() => void choose(name)}
+                onChange={() => void shell.select(name)}
                 className="sr-only"
               />
               <span className="interface-theme-card__body">
@@ -118,7 +95,7 @@ function ShellPickerGroup({ page }: { page: ShellPage }) {
                 </span>
                 <span className="pshell-picker-description">
                   {t(`shells.${page}.${name}.description`)}
-                  {unavailable && directory && ' · ' + t('shells.picker.unavailable')}
+                  {shell.pluginOf(name)?.disabled && ' · ' + t('shells.picker.unavailable')}
                   {narrow && ' · ' + t('shells.picker.narrow')}
                 </span>
               </span>

@@ -1,6 +1,11 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { PluginState } from '@shared/plugin-types'
+import { pluginAPI } from './api'
 import { BUILTINS, builtinModes } from './builtins'
+import { usePlugins } from './context'
 import { useRunningBuiltins } from './layouts'
+import { isPluginRunning } from './navigation'
 
 /**
  * 页面版式：由主题外观插件提供的整页骨架。
@@ -94,8 +99,13 @@ export function useRunningShellPlugins(enabled = true): ReadonlySet<string> {
   return useRunningBuiltins(SHELL_PLUGIN_IDS, CACHE_KEY, enabled)
 }
 
-/** 某个页面当前可用的版式、实际使用的版式与切换方法。 */
-export function usePageShell<Page extends ShellPage>(page: Page) {
+/** 只有运行中的版式参与默认选择，目录确认可开启的其他版式仅供点选。 */
+export function usePageShell<Page extends ShellPage>(
+  page: Page,
+  onError?: (message: string) => void
+) {
+  const { t } = useTranslation('plugins')
+  const { directory, ready, safe, refresh } = usePlugins()
   const running = useRunningShellPlugins()
   const stored = useSyncExternalStore(
     subscribe,
@@ -103,12 +113,69 @@ export function usePageShell<Page extends ShellPage>(page: Page) {
     () => null
   )
   const available = useMemo(
-    () =>
-      shellNames(page).filter((name) =>
-        running.has(shellPluginId(page, name))
-      ) as ShellName<Page>[],
+    () => shellNames(page).filter((name) => running.has(shellPluginId(page, name))),
     [page, running]
   )
-  const select = useCallback((name: string) => setStoredShell(page, name), [page])
-  return { active: resolveShell(stored, available), available, stored, select }
+  const plugins = useMemo(() => {
+    const byName = new Map<string, PluginState>()
+    for (const name of shellNames(page)) {
+      const id = 'markvault.' + shellPluginId(page, name)
+      const plugin = directory?.plugins.find((item) => item.manifest.id === id)
+      if (plugin?.origin === 'builtin') byName.set(name, plugin)
+    }
+    return byName
+  }, [directory, page])
+  const canSelect = (name: string) => {
+    const plugin = plugins.get(name)
+    // 管理员停用与用户尚未开启的状态都是 disabled，只有后者可以按需开启。
+    return (
+      isPluginRunning(plugin) ||
+      Boolean(plugin && !plugin.disabled && !plugin.enabled && plugin.status === 'disabled')
+    )
+  }
+  const selectable = safe || !ready ? [] : shellNames(page).filter(canSelect)
+  const pending = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  // 页面菜单、设置卡片和画布开关共用保存逻辑。只有关闭画布开关时才主动停用插件。
+  async function change(name: string, enabled: boolean) {
+    if (pending.current || safe || !ready || !directory) return
+    const plugin = plugins.get(name)
+    if (name !== 'default' && !canSelect(name)) return
+    setError('')
+    if (plugin && plugin.enabled !== enabled) {
+      pending.current = true
+      setBusy(true)
+      try {
+        await pluginAPI.save(plugin, enabled, plugin.config, plugin.grants)
+        const result = await refresh()
+        // React Query 默认通过结果返回刷新错误，不会拒绝 Promise。
+        if (result && typeof result === 'object' && 'isError' in result && result.isError) {
+          throw 'error' in result ? result.error : new Error(t('error'))
+        }
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : t('error')
+        setError(message)
+        onError?.(message)
+        return
+      } finally {
+        pending.current = false
+        setBusy(false)
+      }
+    }
+    setStoredShell(page, enabled ? name : 'default')
+  }
+  return {
+    active: resolveShell(stored, available),
+    available,
+    selectable,
+    stored,
+    busy,
+    error,
+    pluginOf: (name: string) => plugins.get(name),
+    canSelect,
+    select: (name: string) => change(name, true),
+    disable: (name: string) => change(name, false),
+  }
 }

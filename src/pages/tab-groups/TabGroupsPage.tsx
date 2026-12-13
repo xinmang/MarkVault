@@ -115,7 +115,7 @@ export function TabGroupsPage() {
     setTabLayout(next)
     setStoredTabLayout(next)
   }
-  const shell = usePageShell('tabs')
+  const shell = usePageShell('tabs', showError)
   const { searchQuery, searchCleanupTimerRef, setSearchQuery } = state
   useEffect(() => {
     if (searchCleanupTimerRef.current) {
@@ -234,7 +234,8 @@ export function TabGroupsPage() {
       <ShellSwitcher
         page="tabs"
         active={shell.active}
-        available={shell.available}
+        available={shell.selectable}
+        disabled={shell.busy}
         onSelect={shell.select}
         className="w-10 h-10 flex-shrink-0 flex items-center justify-center border border-border rounded hover:bg-muted transition-colors text-muted-foreground"
       />

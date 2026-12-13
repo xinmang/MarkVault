@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Infinity as InfinityIcon } from 'lucide-react'
 import { SettingsSection } from '@/components/settings/SettingsSection'
 import { Toggle } from '@/components/common/Toggle'
 import { usePlugins } from '@/plugins/context'
-import { pluginAPI } from '@/plugins/api'
-import { SHELL_PAGES, shellPluginId, usePageShell, type ShellPage } from '@/plugins/shells'
+import { SHELL_PAGES, usePageShell, type ShellPage } from '@/plugins/shells'
 import './style.css'
 
 const CANVAS = 'canvas'
@@ -35,34 +33,14 @@ export function CanvasModeSettings() {
 
 function CanvasModeToggle({ page }: { page: ShellPage }) {
   const { t } = useTranslation('plugins')
-  const { directory, refresh, safe } = usePlugins()
+  const { safe } = usePlugins()
   const shell = usePageShell(page)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const plugin = directory?.plugins.find(
-    (item) => item.manifest.id === 'markvault.' + shellPluginId(page, CANVAS)
-  )
+  const { busy, error } = shell
+  const plugin = shell.pluginOf(CANVAS)
   // 安全模式下页面实际使用默认版式，这里仍显示已保存的选择
   const checked = safe
     ? shell.stored === CANVAS && Boolean(plugin?.enabled)
     : shell.active === CANVAS
-  const change = async (enabled: boolean) => {
-    if (!plugin) return
-    setError('')
-    if (plugin.enabled !== enabled) {
-      setBusy(true)
-      try {
-        await pluginAPI.save(plugin, enabled, plugin.config, plugin.grants)
-        await refresh()
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : t('error'))
-        return
-      } finally {
-        setBusy(false)
-      }
-    }
-    shell.select(enabled ? CANVAS : 'default')
-  }
   const name = t(`canvas.settings.${page}.name`)
   return (
     <div className="pcanvas-settings__row" data-canvas-page={page}>
@@ -80,8 +58,8 @@ function CanvasModeToggle({ page }: { page: ShellPage }) {
       </div>
       <Toggle
         checked={checked}
-        disabled={busy || safe || !plugin || plugin.disabled}
-        onChange={(enabled) => void change(enabled)}
+        disabled={busy || !shell.selectable.includes(CANVAS)}
+        onChange={(enabled) => (enabled ? void shell.select(CANVAS) : void shell.disable(CANVAS))}
         ariaLabel={t('canvas.settings.toggle', { name })}
       />
     </div>

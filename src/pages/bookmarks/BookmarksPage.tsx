@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useCallback, type ComponentType } from 'react'
+import { useToastStore } from '@/stores/toastStore'
 import { PluginSlot } from '@/plugins/PluginSlot'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -115,7 +116,8 @@ export function BookmarksPage() {
   const activeViewMode = availableViewModes.includes(viewMode) ? viewMode : 'card'
 
   // 页面版式插件接管整页骨架；需要桌面宽度的版式在窄屏下退回默认骨架
-  const shell = usePageShell('home')
+  const showError = useToastStore((state) => state.error)
+  const shell = usePageShell('home', showError)
   const isDesktop = useIsDesktop()
   const shellName =
     shell.active !== 'default' &&
@@ -204,7 +206,8 @@ export function BookmarksPage() {
       <ShellSwitcher
         page="home"
         active={shell.active}
-        available={shell.available}
+        available={shell.selectable}
+        disabled={shell.busy}
         onSelect={shell.select}
         className="btn btn-sm btn-ghost p-2 flex-shrink-0"
       />
