@@ -18,7 +18,17 @@ export function useUpdateShareSettings() {
   return useMutation({
     mutationFn: (payload: UpdateShareSettingsRequest) => shareService.updateSettings(payload),
     onSuccess: (data: ShareSettings) => {
+      const previousSlug = queryClient.getQueryData<ShareSettings>([SHARE_SETTINGS_QUERY_KEY])?.slug
       queryClient.setQueryData([SHARE_SETTINGS_QUERY_KEY], data)
+      if (previousSlug && (!data.enabled || previousSlug !== data.slug)) {
+        // 公开接口忽略后缀大小写，撤销链接时也要清除对应的分页与非分页缓存。
+        queryClient.removeQueries({
+          predicate: ({ queryKey: [key, slug] }) =>
+            (key === 'public-share' || key === 'public-share-infinite') &&
+            typeof slug === 'string' &&
+            slug.toLowerCase() === previousSlug.toLowerCase(),
+        })
+      }
     },
   })
 }

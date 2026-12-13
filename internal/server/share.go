@@ -119,6 +119,7 @@ func (s *Server) shareSettings(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		fields := object{"updated_at": now()}
+		var regenerateSlug bool
 		for k, v := range body {
 			switch k {
 			case "enabled":
@@ -127,6 +128,12 @@ func (s *Server) shareSettings(w http.ResponseWriter, r *http.Request) error {
 					return problem(400, "enabled 必须是布尔值")
 				}
 				fields["public_share_enabled"] = b
+			case "regenerate_slug":
+				b, ok := v.(bool)
+				if !ok {
+					return problem(400, "regenerate_slug 必须是布尔值")
+				}
+				regenerateSlug = b
 			case "slug":
 				if v != nil {
 					text, ok := v.(string)
@@ -165,7 +172,7 @@ func (s *Server) shareSettings(w http.ResponseWriter, r *http.Request) error {
 			if v, ok := fields["public_share_enabled"]; ok {
 				enabled = boolean(v)
 			}
-			if enabled && slug == nil {
+			if regenerateSlug || (enabled && slug == nil) {
 				slug = auth.ID()
 				fields["public_slug"] = slug
 			}
