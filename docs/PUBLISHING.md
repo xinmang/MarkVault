@@ -17,7 +17,7 @@
    pnpm build
    ```
 
-3. 执行 Go 检查（工具链以 `go.mod` 为准，当前 1.27.4）：
+3. 执行 Go 检查（工具链以 `go.mod` 为准，当前 1.27.5）：
 
    ```bash
    gofmt -l cmd internal plugins

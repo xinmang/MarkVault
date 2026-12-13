@@ -51,7 +51,7 @@ sudo chown 1000:1000 data/go
 | `MARKVAULT_IMAGE`              | `ghcr.io/xinmang/markvault:latest` | 镜像名称；生产建议固定明确版本标签或摘要                          |
 | `MARKVAULT_DATA_DIR`           | `./data/go`                     | 宿主机可写数据目录，挂载到容器 `/data`                               |
 | `NODE_IMAGE`                   | `node:24-bookworm-slim`         | 仅源码构建前端阶段使用                                               |
-| `GO_IMAGE`                     | `golang:1.27.4-bookworm`        | 仅源码构建 Go 阶段使用                                               |
+| `GO_IMAGE`                     | `golang:1.27.5-bookworm`        | 仅源码构建 Go 阶段使用                                               |
 | `RUNTIME_IMAGE`                | `debian:bookworm-slim`          | 运行镜像基础镜像                                                     |
 | `ALLOW_REGISTRATION`           | `true`                          | 允许设置页控制注册；`false` 强制关闭，首次注册后自动关闭界面开关       |
 | `JWT_ACCESS_TOKEN_EXPIRES_IN`  | `15m`                           | 访问令牌有效期                                                       |
@@ -186,7 +186,7 @@ AI 服务和远程图片抓取需要出站网络。自定义内网 AI 端点默�
 | 数据库迁移失败  | 先完整备份，再根据启动日志排查；不要删除数据库目录                          |
 | 健康检查未通过  | 首次启动等待迁移完成，再检查日志与 `/api/v1/health`                          |
 
-Docker Hub 无法访问时，可在 `.env` 中改用镜像源，例如 `NODE_IMAGE=mirror.gcr.io/library/node:24-bookworm-slim`、`GO_IMAGE=mirror.gcr.io/library/golang:1.27.4-bookworm`，再重新构建。镜像源可用性取决于网络环境；完全离线时的预构建方案见 [Go 部署与迁移](docs/GO-DEPLOYMENT.md)。
+Docker Hub 无法访问时，可在 `.env` 中改用镜像源，例如 `NODE_IMAGE=mirror.gcr.io/library/node:24-bookworm-slim`、`GO_IMAGE=mirror.gcr.io/library/golang:1.27.5-bookworm`，再重新构建。镜像源可用性取决于网络环境；完全离线时的预构建方案见 [Go 部署与迁移](docs/GO-DEPLOYMENT.md)。
 
 ## 插件运行时与备份
 

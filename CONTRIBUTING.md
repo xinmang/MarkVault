@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-- Go 工具链按 `go.mod`（当前 1.27.4），用于 API、SQLite 与静态资源服务。
+- Go 工具链按 `go.mod`（当前 1.27.5），用于 API、SQLite 与静态资源服务。
 - Node.js 22+；`.nvmrc` 和 Docker 镜像使用 24。Node 仅用于前端构建与开发。
 - pnpm 9.7.1，与 `packageManager` 字段保持一致。
 - Git；本地开发不需要 Cloudflare 账号，也不需要 Wrangler。

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG NODE_IMAGE=node:24-bookworm-slim
-ARG GO_IMAGE=golang:1.27.4-bookworm
+ARG GO_IMAGE=golang:1.27.5-bookworm
 ARG RUNTIME_IMAGE=debian:bookworm-slim
 
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web-build

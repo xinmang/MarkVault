@@ -30,7 +30,7 @@ MarkVault 只有一个后端：Go 程序同时提供 API、SQLite、本地对象
 
 **旧版 `data/database`、`data/storage`、`data/config` 不能直接挂载到新版 `/data`。** 必须先停止旧实例写入，再运行迁移工具。
 
-准备 Go 工具链（按 `go.mod`，当前 1.27.4）。以下命令在仓库根目录通过 PowerShell 执行；使用工作区下载的工具链时，把 `go` 替换为 `./.data/tools/go/bin/go.exe`。
+准备 Go 工具链（按 `go.mod`，当前 1.27.5）。以下命令在仓库根目录通过 PowerShell 执行；使用工作区下载的工具链时，把 `go` 替换为 `./.data/tools/go/bin/go.exe`。
 
 ```powershell
 # 迁移期间必须停止旧实例写入，保证数据库与对象文件对应。
@@ -141,7 +141,7 @@ $env:MARKVAULT_IMAGE = "markvault:local"
 docker compose up -d --build --wait
 ```
 
-`Dockerfile` 使用 `NODE_IMAGE=node:24-bookworm-slim` 构建前端，`GO_IMAGE=golang:1.27.4-bookworm` 编译 Go 程序与迁移工具，`RUNTIME_IMAGE=debian:bookworm-slim` 作为运行镜像。构建时还需要从 GitHub Releases 下载目标架构的 Deno 2.9.8 归档并校验 SHA-256。运行镜像包含 Go 程序、静态资源、CA 证书和 `/usr/local/bin/deno`，以非 root 用户启动。请给本地构建使用独立标签。
+`Dockerfile` 使用 `NODE_IMAGE=node:24-bookworm-slim` 构建前端，`GO_IMAGE=golang:1.27.5-bookworm` 编译 Go 程序与迁移工具，`RUNTIME_IMAGE=debian:bookworm-slim` 作为运行镜像。构建时还需要从 GitHub Releases 下载目标架构的 Deno 2.9.8 归档并校验 SHA-256。运行镜像包含 Go 程序、静态资源、CA 证书和 `/usr/local/bin/deno`，以非 root 用户启动。请给本地构建使用独立标签。
 
 ### 内网 MCP 和图床
 
