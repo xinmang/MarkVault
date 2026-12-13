@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"markvault/internal/auth"
@@ -227,14 +228,22 @@ func (s *Server) groupResponse(w http.ResponseWriter, r *http.Request) error {
 	return success(w, object{"tab_group": row})
 }
 func (s *Server) listGroups(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "tab_groups.read"); err != nil {
-		return err
-	}
-	size, offset, err := page(r)
+	result, err := s.business(r).listGroups(r.URL.Query(), strings.HasSuffix(r.URL.Path, "/trash"))
 	if err != nil {
 		return err
 	}
-	deleted := strings.HasSuffix(r.URL.Path, "/trash")
+	return success(w, result)
+}
+
+func (b business) listGroups(q url.Values, deleted bool) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "tab_groups.read"); err != nil {
+		return nil, err
+	}
+	size, offset, err := pageValues(q)
+	if err != nil {
+		return nil, err
+	}
 	// 旧实现：列表按创建时间倒序，回收站按删除时间倒序。
 	order := "created_at DESC,id DESC"
 	if deleted {
@@ -242,15 +251,15 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows, err := all(r, s.db, "SELECT * FROM tab_groups WHERE user_id=? AND is_deleted=? ORDER BY "+order+" LIMIT ? OFFSET ?", userID(r), deleted, size+1, offset)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err = s.groups(r, s.db, rows); err != nil {
-		return err
+		return nil, err
 	}
 	if err = s.attachItemNotes(r, s.db, rows, notePreviewCount, notePreviewRunes); err != nil {
-		return err
+		return nil, err
 	}
-	return success(w, pageResult("tab_groups", rows, size, offset))
+	return pageResult("tab_groups", rows, size, offset), nil
 }
 
 // insertItems 按顺序插入标签页，返回与 items 一一对应的新 ID。

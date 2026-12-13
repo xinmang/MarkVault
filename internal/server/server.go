@@ -292,7 +292,9 @@ func validURL(raw string) bool {
 	return e == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && len(raw) <= 8192
 }
 func page(r *http.Request) (int, int, error) {
-	q := r.URL.Query()
+	return pageValues(r.URL.Query())
+}
+func pageValues(q url.Values) (int, int, error) {
 	size := 30
 	offset := 0
 	if v := q.Get("page_size"); v != "" {

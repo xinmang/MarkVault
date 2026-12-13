@@ -2,8 +2,8 @@ package plugin
 
 import (
 	"context"
+	"io"
 	"net/http"
-	"net/url"
 )
 
 type ModelSettings struct {
@@ -65,12 +65,6 @@ type Agent interface {
 	Chat(context.Context, AgentHost, ModelSettings, []Message, int) (map[string]any, error)
 	Pending(ModelCall, Tool) map[string]any
 }
-type BusinessRequest struct {
-	Operation string
-	Body      map[string]any
-	Query     url.Values
-	ID        string
-}
 type MCPHost struct {
 	Tools        func() ([]Tool, error)
 	Allowed      func(Tool) bool
@@ -89,8 +83,8 @@ type Bundle struct {
 	Model        ModelProvider
 	Agent        Agent
 	Tools        func() []Tool
-	RunTool      func(string, map[string]any) (BusinessRequest, error)
-	MCP          func(any, MCPHost) (any, int, error)
+	RunTool      func(Business, string, map[string]any) (map[string]any, error)
+	MCP          func(http.ResponseWriter, io.Reader, string, MCPHost) error
 	Capabilities func(string) map[string]any
 	SystemPrompt string
 }

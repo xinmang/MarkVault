@@ -420,23 +420,32 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	return empty(w)
 }
 func (s *Server) me(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "user.read"); err != nil {
+	result, err := s.business(r).Account()
+	if err != nil {
 		return err
+	}
+	return success(w, result)
+}
+
+func (b business) Account() (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "user.read"); err != nil {
+		return nil, err
 	}
 	row, err := one(r, s.db, "SELECT id,username,email,role,created_at FROM users WHERE id=?", userID(r))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	stats, err := one(r, s.db, "SELECT (SELECT COUNT(*) FROM bookmarks WHERE user_id=? AND deleted_at IS NULL) AS total_bookmarks,(SELECT COUNT(*) FROM bookmarks WHERE user_id=? AND deleted_at IS NULL AND is_pinned=1) AS pinned_bookmarks,(SELECT COUNT(*) FROM tags WHERE user_id=? AND deleted_at IS NULL) AS total_tags", userID(r), userID(r), userID(r))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	row["stats"] = stats
 	payload := object{"user": row}
 	if who(r).APIKeyID != "" {
 		payload["api_key"] = object{"id": who(r).APIKeyID, "permissions": who(r).Permissions}
 	}
-	return success(w, payload)
+	return payload, nil
 }
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if err := jwtOnly(r); err != nil {

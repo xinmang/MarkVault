@@ -3,6 +3,7 @@ package server
 import (
 	"database/sql"
 	"net/http"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 
@@ -169,31 +170,40 @@ func (s *Server) attachItemNotes(r *http.Request, db database.Queryer, groups []
 
 func (s *Server) listNotes(t noteTarget) handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		if err := permit(r, t.read); err != nil {
-			return err
-		}
-		if err := s.noteOwner(r, s.db, t, id(r), false); err != nil {
-			return err
-		}
-		size, offset, err := page(r)
+		result, err := s.business(r).listNotes(t, id(r), r.URL.Query())
 		if err != nil {
 			return err
 		}
-		rows, err := all(r, s.db, "SELECT "+noteColumns+" FROM notes WHERE user_id=? AND "+t.column+"=? ORDER BY is_pinned DESC,created_at DESC,id DESC LIMIT ? OFFSET ?", userID(r), id(r), size+1, offset)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			noteRow(row)
-		}
-		var total int
-		if err := s.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM notes WHERE user_id=? AND "+t.column+"=?", userID(r), id(r)).Scan(&total); err != nil {
-			return err
-		}
-		result := pageResult("notes", rows, size, offset)
-		result["meta"].(object)["total"] = total
 		return success(w, result)
 	}
+}
+
+func (b business) listNotes(t noteTarget, target string, q url.Values) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, t.read); err != nil {
+		return nil, err
+	}
+	if err := s.noteOwner(r, s.db, t, target, false); err != nil {
+		return nil, err
+	}
+	size, offset, err := pageValues(q)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := all(r, s.db, "SELECT "+noteColumns+" FROM notes WHERE user_id=? AND "+t.column+"=? ORDER BY is_pinned DESC,created_at DESC,id DESC LIMIT ? OFFSET ?", userID(r), target, size+1, offset)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		noteRow(row)
+	}
+	var total int
+	if err := s.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM notes WHERE user_id=? AND "+t.column+"=?", userID(r), target).Scan(&total); err != nil {
+		return nil, err
+	}
+	result := pageResult("notes", rows, size, offset)
+	result["meta"].(object)["total"] = total
+	return result, nil
 }
 
 func (s *Server) createNote(t noteTarget) handler {
@@ -205,39 +215,51 @@ func (s *Server) createNote(t noteTarget) handler {
 		if err := decode(w, r, &body); err != nil {
 			return err
 		}
-		fields, err := noteFields(body, true)
+		result, err := s.business(r).addNote(t, id(r), body)
 		if err != nil {
 			return err
 		}
-		source, name := s.noteSource(r)
-		nid, stamp := auth.ID(), now()
-		err = transaction(r.Context(), s.db, func(tx *sql.Tx) error {
-			if err := s.noteOwner(r, tx, t, id(r), true); err != nil {
-				return err
-			}
-			var count int
-			if err := tx.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM notes WHERE user_id=? AND "+t.column+"=?", userID(r), id(r)).Scan(&count); err != nil {
-				return err
-			}
-			if count >= maxNotesPerTarget {
-				return problem(400, "备注数量已达上限，请先清理旧备注")
-			}
-			_, err := tx.ExecContext(r.Context(), "INSERT INTO notes(id,user_id,"+t.column+",content,source,source_name,is_pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)", nid, userID(r), id(r), fields["content"], source, name, boolean(fields["is_pinned"]), stamp, stamp)
-			return err
-		})
-		if err != nil {
-			return err
-		}
-		// 追加权限不隐含读取权限，没有读取权限时只返回新备注的 ID。
-		if permit(r, t.read) != nil {
-			return created(w, object{"note": object{"id": nid}})
-		}
-		row, err := one(r, s.db, "SELECT "+noteColumns+" FROM notes WHERE id=? AND user_id=?", nid, userID(r))
-		if err != nil {
-			return err
-		}
-		return created(w, object{"note": noteRow(row)})
+		return created(w, result)
 	}
+}
+
+func (b business) addNote(t noteTarget, target string, body object) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, t.note); err != nil {
+		return nil, err
+	}
+	fields, err := noteFields(body, true)
+	if err != nil {
+		return nil, err
+	}
+	source, name := s.noteSource(r)
+	nid, stamp := auth.ID(), now()
+	err = transaction(r.Context(), s.db, func(tx *sql.Tx) error {
+		if err := s.noteOwner(r, tx, t, target, true); err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM notes WHERE user_id=? AND "+t.column+"=?", userID(r), target).Scan(&count); err != nil {
+			return err
+		}
+		if count >= maxNotesPerTarget {
+			return problem(400, "备注数量已达上限，请先清理旧备注")
+		}
+		_, err := tx.ExecContext(r.Context(), "INSERT INTO notes(id,user_id,"+t.column+",content,source,source_name,is_pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)", nid, userID(r), target, fields["content"], source, name, boolean(fields["is_pinned"]), stamp, stamp)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	// 追加权限不隐含读取权限，没有读取权限时只返回新备注的 ID。
+	if permit(r, t.read) != nil {
+		return object{"note": object{"id": nid}}, nil
+	}
+	row, err := one(r, s.db, "SELECT "+noteColumns+" FROM notes WHERE id=? AND user_id=?", nid, userID(r))
+	if err != nil {
+		return nil, err
+	}
+	return object{"note": noteRow(row)}, nil
 }
 
 // editableNote 找到当前账号的一条备注并校验修改权限，返回它所属的目标类型。

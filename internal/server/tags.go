@@ -9,11 +9,20 @@ import (
 )
 
 func (s *Server) listTags(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "tags.read"); err != nil {
+	result, err := s.business(r).listTags(r.URL.Query().Get("sort"))
+	if err != nil {
 		return err
 	}
+	return success(w, result)
+}
+
+func (b business) listTags(sort string) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "tags.read"); err != nil {
+		return nil, err
+	}
 	order := "bookmark_count DESC,lower(t.name)"
-	switch r.URL.Query().Get("sort") {
+	switch sort {
 	case "name":
 		order = "lower(t.name)"
 	case "clicks":
@@ -21,9 +30,9 @@ func (s *Server) listTags(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows, err := all(r, s.db, `SELECT t.*,COUNT(b.id) AS bookmark_count FROM tags t LEFT JOIN bookmark_tags bt ON bt.tag_id=t.id AND bt.user_id=t.user_id LEFT JOIN bookmarks b ON b.id=bt.bookmark_id AND b.user_id=t.user_id AND b.deleted_at IS NULL WHERE t.user_id=? AND t.deleted_at IS NULL GROUP BY t.id ORDER BY `+order, userID(r))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return success(w, object{"tags": rows})
+	return object{"tags": rows}, nil
 }
 func tagFields(body object, creating bool) (object, error) {
 	if body == nil {
@@ -79,11 +88,29 @@ func (s *Server) writeTag(w http.ResponseWriter, r *http.Request, creating bool)
 	if err := decode(w, r, &body); err != nil {
 		return err
 	}
-	fields, err := tagFields(body, creating)
+	result, err := s.business(r).writeTag(id(r), body, creating)
 	if err != nil {
 		return err
 	}
-	tid := id(r)
+	if creating {
+		return created(w, result)
+	}
+	return success(w, result)
+}
+
+func (b business) writeTag(tid string, body object, creating bool) (object, error) {
+	s, r := b.server, b.request
+	permission := "tags.update"
+	if creating {
+		permission = "tags.create"
+	}
+	if err := permit(r, permission); err != nil {
+		return nil, err
+	}
+	fields, err := tagFields(body, creating)
+	if err != nil {
+		return nil, err
+	}
 	if creating {
 		tid = auth.ID()
 	}
@@ -106,28 +133,33 @@ func (s *Server) writeTag(w http.ResponseWriter, r *http.Request, creating bool)
 		return affected(updateFields(r, tx, "tags", fields, "id=? AND user_id=? AND deleted_at IS NULL", tid, userID(r)))
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	row, err := one(r, s.db, "SELECT * FROM tags WHERE id=? AND user_id=?", tid, userID(r))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if permit(r, "tags.read") != nil {
 		row = copyFields(row, "id")
 	}
-	if creating {
-		return created(w, object{"tag": row})
-	}
-	return success(w, object{"tag": row})
+	return object{"tag": row}, nil
 }
 func (s *Server) deleteTag(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "tags.delete"); err != nil {
-		return err
-	}
-	if err := affected(s.db.ExecContext(r.Context(), "DELETE FROM tags WHERE id=? AND user_id=?", id(r), userID(r))); err != nil {
+	if err := s.business(r).DeleteTag(id(r)); err != nil {
 		return err
 	}
 	return empty(w)
+}
+
+func (b business) DeleteTag(tagID string) error {
+	s, r := b.server, b.request
+	if err := permit(r, "tags.delete"); err != nil {
+		return err
+	}
+	if err := affected(s.db.ExecContext(r.Context(), "DELETE FROM tags WHERE id=? AND user_id=?", tagID, userID(r))); err != nil {
+		return err
+	}
+	return nil
 }
 func (s *Server) clickTag(w http.ResponseWriter, r *http.Request) error {
 	if err := permit(r, "tags.read"); err != nil {
@@ -149,4 +181,24 @@ func (s *Server) clickTag(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return success(w, object{"message": "已记录访问", "clicked_at": stamp})
+}
+
+func (s *Server) getTag(w http.ResponseWriter, r *http.Request) error {
+	result, err := s.business(r).GetTag(id(r))
+	if err != nil {
+		return err
+	}
+	return success(w, result)
+}
+
+func (b business) GetTag(tagID string) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "tags.read"); err != nil {
+		return nil, err
+	}
+	row, err := one(r, s.db, `SELECT t.*,COUNT(b.id) AS bookmark_count FROM tags t LEFT JOIN bookmark_tags bt ON bt.tag_id=t.id AND bt.user_id=t.user_id LEFT JOIN bookmarks b ON b.id=bt.bookmark_id AND b.user_id=t.user_id AND b.deleted_at IS NULL WHERE t.id=? AND t.user_id=? AND t.deleted_at IS NULL GROUP BY t.id`, tagID, userID(r))
+	if err != nil {
+		return nil, err
+	}
+	return object{"tag": row}, nil
 }

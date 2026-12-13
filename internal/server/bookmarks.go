@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -102,10 +103,18 @@ type bookmarkCursor struct {
 }
 
 func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "bookmarks.read"); err != nil {
+	result, err := s.business(r).listBookmarks(r.URL.Query(), strings.HasSuffix(r.URL.Path, "/trash"))
+	if err != nil {
 		return err
 	}
-	q := r.URL.Query()
+	return success(w, result)
+}
+
+func (b business) listBookmarks(q url.Values, deleted bool) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.read"); err != nil {
+		return nil, err
+	}
 	size := 100
 	if raw := q.Get("page_size"); raw != "" {
 		// 与旧实现一致：非法或 0 回退默认值，超出范围静默截断而不报错。
@@ -123,18 +132,18 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 		field = "b.click_count"
 	case "", "created", "pinned":
 	default:
-		return problem(400, "未知排序方式")
+		return nil, problem(400, "未知排序方式")
 	}
 	where := "b.user_id=? AND b.deleted_at IS NULL"
 	args := []any{userID(r)}
-	if strings.HasSuffix(r.URL.Path, "/trash") {
+	if deleted {
 		where = "b.user_id=? AND b.deleted_at IS NOT NULL"
 		field = "b.deleted_at"
 	}
 	for _, key := range []string{"archived", "pinned", "public"} {
 		if raw := q.Get(key); raw != "" {
 			if raw != "true" && raw != "false" {
-				return problem(400, key+" 必须为 true 或 false")
+				return nil, problem(400, key+" 必须为 true 或 false")
 			}
 			where += " AND b.is_" + key + "=?"
 			args = append(args, raw == "true")
@@ -142,7 +151,7 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 	}
 	if raw := strings.TrimSpace(q.Get("keyword")); raw != "" {
 		if utf8.RuneCountInString(raw) > 500 {
-			return problem(400, "搜索词过长")
+			return nil, problem(400, "搜索词过长")
 		}
 		where += ` AND (b.title LIKE ? ESCAPE '!' OR b.url LIKE ? ESCAPE '!' OR b.description LIKE ? ESCAPE '!' OR EXISTS(SELECT 1 FROM notes n WHERE n.bookmark_id=b.id AND n.user_id=b.user_id AND n.content LIKE ? ESCAPE '!'))`
 		pattern := escapeLike(raw)
@@ -152,7 +161,7 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 	if raw := q.Get("tags"); raw != "" {
 		tags, err := uniqueIDs(strings.Split(raw, ","))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		selectedTags = tags
 		where += " AND (SELECT COUNT(DISTINCT bt.tag_id) FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id AND t.user_id=bt.user_id AND t.deleted_at IS NULL WHERE bt.bookmark_id=b.id AND bt.user_id=b.user_id AND bt.tag_id IN (" + placeholders(len(tags)) + "))=?"
@@ -167,12 +176,12 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 	if raw := q.Get("page_cursor"); raw != "" {
 		var c bookmarkCursor
 		if err := json.Unmarshal([]byte(raw), &c); err != nil || c.ID == "" || c.Value == nil {
-			return problem(400, "分页游标无效")
+			return nil, problem(400, "分页游标无效")
 		}
 		switch c.Value.(type) {
 		case string, float64:
 		default:
-			return problem(400, "分页游标无效")
+			return nil, problem(400, "分页游标无效")
 		}
 		order := int64(0)
 		if c.PinOrder != nil {
@@ -184,14 +193,14 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 	args = append(args, size+1)
 	rows, err := all(r, s.db, "SELECT b.* FROM bookmarks b WHERE "+where+" ORDER BY b.is_pinned DESC,CASE WHEN b.is_pinned=1 THEN COALESCE(b.pin_order,0) ELSE 0 END ASC,"+field+" DESC,b.id DESC LIMIT ?", args...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	more := len(rows) > size
 	if more {
 		rows = rows[:size]
 	}
 	if err := s.decorateBookmarks(r, s.db, rows); err != nil {
-		return err
+		return nil, err
 	}
 	relatedTagIDs := []string{}
 	if len(selectedTags) > 0 {
@@ -203,7 +212,7 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 			JOIN tags rt ON rt.id=rbt.tag_id AND rt.user_id=b.user_id AND rt.deleted_at IS NULL
 			WHERE `+relatedWhere+` AND rt.id NOT IN (`+placeholders(len(selectedTags))+`) ORDER BY rt.id`, relatedArgs...)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, tag := range relatedTags {
 			relatedTagIDs = append(relatedTagIDs, str(tag["id"]))
@@ -220,17 +229,26 @@ func (s *Server) listBookmarks(w http.ResponseWriter, r *http.Request) error {
 		encoded, _ := json.Marshal(bookmarkCursor{str(last["id"]), boolean(last["is_pinned"]), order, last[strings.TrimPrefix(field, "b.")]})
 		meta["next_cursor"] = string(encoded)
 	}
-	return success(w, object{"bookmarks": rows, "meta": meta})
+	return object{"bookmarks": rows, "meta": meta}, nil
 }
 func (s *Server) getBookmark(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "bookmarks.read"); err != nil {
-		return err
-	}
-	row, err := s.bookmark(r, s.db, id(r))
+	result, err := s.business(r).GetBookmark(id(r))
 	if err != nil {
 		return err
 	}
-	return success(w, object{"bookmark": row})
+	return success(w, result)
+}
+
+func (b business) GetBookmark(bookmarkID string) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.read"); err != nil {
+		return nil, err
+	}
+	row, err := s.bookmark(r, s.db, bookmarkID)
+	if err != nil {
+		return nil, err
+	}
+	return object{"bookmark": row}, nil
 }
 func (s *Server) checkURL(w http.ResponseWriter, r *http.Request) error {
 	if err := permit(r, "bookmarks.read"); err != nil {
@@ -562,34 +580,46 @@ func (s *Server) updateBookmark(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(w, r, &body); err != nil {
 		return err
 	}
-	names, hasNames, err := takeTagNames(body)
+	result, err := s.business(r).UpdateBookmark(id(r), body)
 	if err != nil {
 		return err
+	}
+	return success(w, result)
+}
+
+func (b business) UpdateBookmark(bookmarkID string, body object) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.update"); err != nil {
+		return nil, err
+	}
+	names, hasNames, err := takeTagNames(body)
+	if err != nil {
+		return nil, err
 	}
 	fields, tags, hasTags, err := bookmarkFields(body, false)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if hasTags || hasNames {
 		if err := permit(r, "tags.assign"); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	fields["updated_at"] = now()
 	err = transaction(r.Context(), s.db, func(tx *sql.Tx) error {
-		if _, err := one(r, tx, "SELECT id FROM bookmarks WHERE id=? AND user_id=? AND deleted_at IS NULL", id(r), userID(r)); err != nil {
+		if _, err := one(r, tx, "SELECT id FROM bookmarks WHERE id=? AND user_id=? AND deleted_at IS NULL", bookmarkID, userID(r)); err != nil {
 			return err
 		}
 		if raw, ok := fields["url"]; ok {
 			var count int
-			if err := tx.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM bookmarks WHERE url=? AND user_id=? AND id<>?", raw, userID(r), id(r)).Scan(&count); err != nil {
+			if err := tx.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM bookmarks WHERE url=? AND user_id=? AND id<>?", raw, userID(r), bookmarkID).Scan(&count); err != nil {
 				return err
 			}
 			if count > 0 {
 				return problem(409, "此 URL 已存在")
 			}
 		}
-		if _, err := updateFields(r, tx, "bookmarks", fields, "id=? AND user_id=?", id(r), userID(r)); err != nil {
+		if _, err := updateFields(r, tx, "bookmarks", fields, "id=? AND user_id=?", bookmarkID, userID(r)); err != nil {
 			return err
 		}
 		if hasNames {
@@ -599,19 +629,19 @@ func (s *Server) updateBookmark(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if hasTags || hasNames {
-			return s.setTags(r, tx, id(r), tags)
+			return s.setTags(r, tx, bookmarkID, tags)
 		}
 		return nil
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	s.hostBookmarkImages(r, id(r), fields)
-	row, err := s.bookmarkWriteResult(r, id(r))
+	s.hostBookmarkImages(r, bookmarkID, fields)
+	row, err := s.bookmarkWriteResult(r, bookmarkID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return success(w, object{"bookmark": row})
+	return object{"bookmark": row}, nil
 }
 func affected(result sql.Result, err error) error {
 	if err != nil {
@@ -627,26 +657,43 @@ func affected(result sql.Result, err error) error {
 	return nil
 }
 func (s *Server) deleteBookmark(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "bookmarks.delete"); err != nil {
-		return err
-	}
-	if err := affected(s.db.ExecContext(r.Context(), "UPDATE bookmarks SET deleted_at=?,updated_at=?,click_count=0,last_clicked_at=NULL WHERE user_id=? AND id=? AND deleted_at IS NULL", now(), now(), userID(r), id(r))); err != nil {
+	if err := s.business(r).DeleteBookmark(id(r)); err != nil {
 		return err
 	}
 	return empty(w)
 }
+
+func (b business) DeleteBookmark(bookmarkID string) error {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.delete"); err != nil {
+		return err
+	}
+	if err := affected(s.db.ExecContext(r.Context(), "UPDATE bookmarks SET deleted_at=?,updated_at=?,click_count=0,last_clicked_at=NULL WHERE user_id=? AND id=? AND deleted_at IS NULL", now(), now(), userID(r), bookmarkID)); err != nil {
+		return err
+	}
+	return nil
+}
 func (s *Server) restoreBookmark(w http.ResponseWriter, r *http.Request) error {
-	if err := permit(r, "bookmarks.update"); err != nil {
-		return err
-	}
-	if err := affected(s.db.ExecContext(r.Context(), "UPDATE bookmarks SET deleted_at=NULL,updated_at=? WHERE user_id=? AND id=? AND deleted_at IS NOT NULL", now(), userID(r), id(r))); err != nil {
-		return err
-	}
-	row, err := s.bookmarkWriteResult(r, id(r))
+	result, err := s.business(r).RestoreBookmark(id(r))
 	if err != nil {
 		return err
 	}
-	return success(w, object{"bookmark": row})
+	return success(w, result)
+}
+
+func (b business) RestoreBookmark(bookmarkID string) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.update"); err != nil {
+		return nil, err
+	}
+	if err := affected(s.db.ExecContext(r.Context(), "UPDATE bookmarks SET deleted_at=NULL,updated_at=? WHERE user_id=? AND id=? AND deleted_at IS NOT NULL", now(), userID(r), bookmarkID)); err != nil {
+		return nil, err
+	}
+	row, err := s.bookmarkWriteResult(r, bookmarkID)
+	if err != nil {
+		return nil, err
+	}
+	return object{"bookmark": row}, nil
 }
 func (s *Server) permanentBookmark(w http.ResponseWriter, r *http.Request) error {
 	if err := permit(r, "bookmarks.delete"); err != nil {
@@ -846,4 +893,47 @@ func (s *Server) ensureTagNames(r *http.Request, tx *sql.Tx, names []string) ([]
 		ids = append(ids, tid)
 	}
 	return ids, nil
+}
+
+func (s *Server) search(w http.ResponseWriter, r *http.Request) error {
+	result, err := s.business(r).Search(r.URL.Query().Get("q"), r.URL.Query().Get("limit"))
+	if err != nil {
+		return err
+	}
+	return success(w, result)
+}
+
+func (b business) Search(query, rawLimit string) (object, error) {
+	s, r := b.server, b.request
+	if err := permit(r, "bookmarks.read"); err != nil {
+		return nil, err
+	}
+	q := strings.TrimSpace(query)
+	if q == "" || len(q) > 2000 {
+		return nil, problem(400, "搜索词不能为空或过长")
+	}
+	limit := 20
+	if raw := rawLimit; raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 100 {
+			return nil, problem(400, "结果数量需为 1–100")
+		}
+		limit = n
+	}
+	pattern := escapeLike(q)
+	bookmarks, err := all(r, s.db, `SELECT b.* FROM bookmarks b WHERE b.user_id=? AND b.deleted_at IS NULL AND (b.title LIKE ? ESCAPE '!' OR b.description LIKE ? ESCAPE '!' OR b.url LIKE ? ESCAPE '!' OR EXISTS(SELECT 1 FROM notes n WHERE n.bookmark_id=b.id AND n.user_id=b.user_id AND n.content LIKE ? ESCAPE '!') OR EXISTS(SELECT 1 FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id AND t.user_id=bt.user_id WHERE bt.bookmark_id=b.id AND bt.user_id=b.user_id AND t.deleted_at IS NULL AND t.name LIKE ? ESCAPE '!')) ORDER BY b.is_pinned DESC,b.created_at DESC,b.id DESC LIMIT ?`, userID(r), pattern, pattern, pattern, pattern, pattern, limit)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.decorateBookmarks(r, s.db, bookmarks); err != nil {
+		return nil, err
+	}
+	tags := []object{}
+	if permit(r, "tags.read") == nil {
+		tags, err = all(r, s.db, `SELECT t.id,t.name,t.color,t.icon,COUNT(b.id) AS bookmark_count FROM tags t LEFT JOIN bookmark_tags bt ON bt.tag_id=t.id AND bt.user_id=t.user_id LEFT JOIN bookmarks b ON b.id=bt.bookmark_id AND b.user_id=t.user_id AND b.deleted_at IS NULL WHERE t.user_id=? AND t.deleted_at IS NULL AND t.name LIKE ? ESCAPE '!' GROUP BY t.id ORDER BY t.name LIMIT ?`, userID(r), pattern, limit)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return object{"query": q, "results": object{"bookmarks": bookmarks, "tags": tags}, "meta": object{"bookmark_count": len(bookmarks), "tag_count": len(tags)}}, nil
 }
