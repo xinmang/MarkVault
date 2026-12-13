@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useCallback, useContext } from 'react'
 import type { PluginDirectory } from '@shared/plugin-types'
 import { isPluginRunning } from './navigation'
 
@@ -21,11 +21,22 @@ export function useBuiltinPluginRunning(id: string): boolean {
     isPluginRunning(directory?.plugins.find((item) => item.manifest.id === 'markvault.' + id))
   )
 }
-export function useBuiltinPlugin(id: string): boolean {
+
+/** 一次读取目录，按需查询视觉功能。未加载账号目录时保持既有视觉效果。 */
+export function useBuiltinAvailability() {
   const { directory, safe, ready } = usePlugins()
-  if (safe) return false
-  // 未加载账号插件目录时保持既有视觉效果；匿名分享不执行第三方插件。
-  if (!ready || !directory) return true
-  const item = directory.plugins.find((item) => item.manifest.id === 'markvault.' + id)
-  return Boolean(item && (item.preferenceBound ? !item.disabled : item.status === 'running'))
+  return useCallback(
+    (id: string) => {
+      if (safe) return false
+      if (!ready || !directory) return true
+      const item = directory.plugins.find((item) => item.manifest.id === 'markvault.' + id)
+      return Boolean(item && (item.preferenceBound ? !item.disabled : item.status === 'running'))
+    },
+    [directory, ready, safe]
+  )
+}
+
+export function useBuiltinPlugin(id: string): boolean {
+  const available = useBuiltinAvailability()
+  return available(id)
 }

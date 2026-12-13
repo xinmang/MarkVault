@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 /**
  * 液态玻璃主题动效里需要脚本配合的两件事。
  *
@@ -158,7 +160,7 @@ function start(): () => void {
 }
 
 /** 开启玻璃动效的脚本部分；多处调用只挂一组监听，返回值用于停止。 */
-export function watchGlassMotion(): () => void {
+function watchGlassMotion(): () => void {
   if (watchers === 0) stop = start()
   watchers += 1
   let released = false
@@ -171,4 +173,10 @@ export function watchGlassMotion(): () => void {
       stop = null
     }
   }
+}
+
+/** 玻璃材质由同步样式提供，浮层动效按需挂载。 */
+export default function GlassMotion() {
+  useEffect(watchGlassMotion, [])
+  return null
 }

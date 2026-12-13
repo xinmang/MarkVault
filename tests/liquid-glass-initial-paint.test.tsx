@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ReactNode } from 'react'
 import { ExperimentalFeaturesProvider } from '../src/contexts/ExperimentalFeaturesContext'
 import { LiquidGlass } from '../plugins/builtin/liquid-glass/LiquidGlass'
 import { LiquidGlassContext } from '../plugins/builtin/liquid-glass/context'
@@ -25,7 +24,7 @@ vi.mock('react', async (original) => ({
 }))
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }))
 vi.mock('@/plugins/context', () => ({
-  useBuiltinPlugin: (id: string) => !hooks.disabledPlugins.has(id),
+  useBuiltinAvailability: () => (id: string) => !hooks.disabledPlugins.has(id),
   usePlugins: () => ({
     directory: { plugins: [{ manifest: { id: 'markvault.liquid-glass' }, config: { frost: 22 } }] },
   }),
@@ -34,13 +33,6 @@ vi.mock('@/stores/themeStore', () => ({
   useThemeStore: (selector: (state: { oceanBackground: string }) => unknown) =>
     selector({ oceanBackground: 'off' }),
 }))
-vi.mock('@/components/bookmarks/shared/BookmarkHoverCard', () => ({
-  BookmarkHoverCardProvider: ({ children }: { children: ReactNode }) => children,
-}))
-vi.mock('@/components/common/VibeHubCursor', () => ({ VibeHubCursor: () => null }))
-vi.mock('@/components/common/MotionEffects', () => ({ MotionEffects: () => null }))
-vi.mock('../plugins/builtin/ascii/AsciiTheme', () => ({ AsciiTheme: () => null }))
-
 let attributes: Map<string, string>
 let variables: Map<string, string>
 beforeEach(() => {

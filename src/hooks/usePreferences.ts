@@ -4,6 +4,8 @@ import type { UpdatePreferencesRequest, UserPreferences } from '@/lib/types'
 import { ApiError } from '@/lib/api-client'
 import { logger } from '@/lib/logger'
 import { VIEW_MODES, type ViewMode } from '@/lib/constants/bookmarks'
+import { DEFAULT_ENHANCEMENT_PREFERENCES } from '../../plugins/builtin/visuals/preferences'
+import { DEFAULT_THEME_PREFERENCES } from '@/plugins/interface-themes'
 import { DEFAULT_MOTION_PREFERENCES } from '@/lib/motion'
 import { DEFAULT_OCEAN_PREFERENCES } from '@/lib/ocean-background'
 import { useAuthStore } from '@/stores/authStore'
@@ -78,31 +80,9 @@ function getDefaultPreferences(): UserPreferences {
     tag_selection_auto_clear_seconds: 30,
     enable_search_auto_clear: true,
     enable_tag_selection_auto_clear: false,
-    default_bookmark_icon: 'orbital-spinner',
     snapshot_retention_count: 5,
-    experimental_vibehub_theme_enabled: false,
-    experimental_uiux_pro_theme_enabled: false,
-    experimental_ascii_theme_enabled: false,
-    experimental_liquid_glass_theme_enabled: false,
-    experimental_tag_heat_enabled: false,
-    experimental_tag_heat_style: 'fill',
-    experimental_tag_heat_effect: 'auto',
-    experimental_tag_heat_color: '#3b82f6',
-    experimental_tag_heat_intensity: 65,
-    experimental_url_privacy_enabled: false,
-    experimental_url_privacy_effect: 'blur',
-    experimental_url_privacy_strength: 6,
-    experimental_hover_card_enabled: false,
-    experimental_hover_card_theme: 'creature',
-    experimental_hover_card_effect: 'auto',
-    experimental_hover_card_accent_color: '#e11d48',
-    experimental_hover_card_intensity: 75,
-    experimental_hover_card_size: 100,
-    experimental_hover_card_delay: 450,
-    experimental_hover_card_advanced_clicks: 5,
-    experimental_hover_card_collector_clicks: 20,
-    experimental_hover_card_secret_clicks: 50,
-    experimental_hover_card_shuffle_enabled: false,
+    ...DEFAULT_THEME_PREFERENCES,
+    ...DEFAULT_ENHANCEMENT_PREFERENCES,
     ...DEFAULT_MOTION_PREFERENCES,
     ...DEFAULT_OCEAN_PREFERENCES,
     updated_at: new Date().toISOString(),

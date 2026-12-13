@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { usePlugins } from '@/plugins/context'
@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { FRAME_VARIABLES, frameVariables } from './frame'
 import { ASCII_BOOT_SESSION_KEY, resolveAsciiConfig } from './settings'
 import { garbageGlyph } from './scene'
-import type { AsciiBackdrop } from './renderer'
+import { AsciiBackdrop, AsciiBoot } from './renderer'
 
 /** 启动序列总时长；扫描带离开画面（约 83%）后即结束。 */
 const BOOT_DURATION_MS = 4200
@@ -29,6 +29,28 @@ function rememberBoot() {
   }
 }
 
+/** 只有允许播放时才挂载；中途关闭动效或进入分享页，连同画布一起清理。 */
+function BootSequence() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [finished, setFinished] = useState(bootAlreadyPlayed)
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (!canvas.getContext('2d')) {
+      // 不让透明的全屏画布拦截点击。
+      setFinished(true)
+      return
+    }
+    const boot = new AsciiBoot(canvas, BOOT_DURATION_MS, () => setFinished(true))
+    rememberBoot()
+    return () => boot.destroy()
+  }, [finished])
+
+  if (finished) return null
+  return <canvas ref={canvasRef} className="ascii-boot" aria-hidden="true" />
+}
+
 /**
  * ASCII 终端主题里需要脚本的部分：字符边框图、字符背景、启动序列和切页时的故障闪烁。
  * 配色、字体、按钮与边框样式都在 style.css，由 <html data-experimental-ui="ascii"> 启用。
@@ -47,29 +69,29 @@ export function AsciiTheme({ enabled, animated }: { enabled: boolean; animated: 
   const configSettled = ready || !user || onSharePage
 
   const backdropCanvas = useRef<HTMLCanvasElement>(null)
-  const bootCanvas = useRef<HTMLCanvasElement>(null)
   const backdrop = useRef<AsciiBackdrop | null>(null)
-  const [booting, setBooting] = useState(false)
   const [glitch, setGlitch] = useState(0)
 
   const showBackdrop = enabled && config.background !== 'off'
   const backdropOptions = useRef({ mode: config.background, density: config.density, animated })
-  backdropOptions.current = { mode: config.background, density: config.density, animated }
+  // 分享页的访客读不到分享者的启动设置，一律不播放。
+  const showBoot = enabled && animated && configSettled && config.boot && !onSharePage
+  const allowGlitch = enabled && animated && config.glitch
 
   // 扫描线与故障闪烁的开关交给样式判断
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return
     const root = document.documentElement
     root.setAttribute('data-ascii-scanlines', config.scanlines ? 'on' : 'off')
-    root.setAttribute('data-ascii-glitch', config.glitch ? 'on' : 'off')
+    root.setAttribute('data-ascii-glitch', allowGlitch ? 'on' : 'off')
     return () => {
       root.removeAttribute('data-ascii-scanlines')
       root.removeAttribute('data-ascii-glitch')
     }
-  }, [enabled, config.scanlines, config.glitch])
+  }, [enabled, config.scanlines, allowGlitch])
 
   // 字符边框图要写死颜色，明暗或配色变化后按当前主题色重新生成
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return
     const root = document.documentElement
     const apply = () => {
@@ -93,69 +115,33 @@ export function AsciiTheme({ enabled, animated }: { enabled: boolean; animated: 
     }
   }, [enabled])
 
-  // 字符背景：关闭时不加载渲染代码
-  useEffect(() => {
-    const canvas = backdropCanvas.current
-    if (!showBackdrop || !canvas) return
-    let cancelled = false
-    void import('./renderer').then(({ AsciiBackdrop }) => {
-      if (cancelled) return
-      const { mode, density, animated } = backdropOptions.current
-      if (mode !== 'off') backdrop.current = new AsciiBackdrop(canvas, mode, density, animated)
-    })
-    return () => {
-      cancelled = true
-      backdrop.current?.destroy()
-      backdrop.current = null
-    }
-  }, [showBackdrop])
-
-  useEffect(() => {
+  // 只在提交后同步选项，先于创建引擎执行；密度、字符模式和动效切换都复用画布。
+  useLayoutEffect(() => {
+    backdropOptions.current = { mode: config.background, density: config.density, animated }
     if (config.background !== 'off')
       backdrop.current?.setOptions(config.background, config.density, animated)
   }, [config.background, config.density, animated])
 
-  // 启动序列：每个浏览器会话播放一次。
-  // 分享页的访客读不到分享者的插件配置，分享者关掉启动序列也传不过去，所以分享页一律不播放
-  useEffect(() => {
-    if (!enabled || !animated || !configSettled || !config.boot || onSharePage) return
-    if (bootAlreadyPlayed()) return
-    rememberBoot()
-    setBooting(true)
-  }, [enabled, animated, configSettled, config.boot, onSharePage])
-
-  useEffect(() => {
-    const canvas = bootCanvas.current
-    if (!booting || !canvas) return
-    let cancelled = false
-    let stop: (() => void) | undefined
-    void import('./renderer').then(({ AsciiBoot }) => {
-      if (cancelled) return
-      const boot = new AsciiBoot(canvas, BOOT_DURATION_MS, () => setBooting(false))
-      // 第一帧画好之前画布用纯黑底挡住界面，之后改由画布逐格揭开
-      canvas.classList.remove('ascii-boot--loading')
-      stop = () => boot.destroy()
-    })
+  useLayoutEffect(() => {
+    const canvas = backdropCanvas.current
+    const { mode, density, animated } = backdropOptions.current
+    if (!showBackdrop || mode === 'off' || !canvas?.getContext('2d')) return
+    const engine = new AsciiBackdrop(canvas, mode, density, animated)
+    backdrop.current = engine
     return () => {
-      cancelled = true
-      stop?.()
+      backdrop.current = null
+      engine.destroy()
     }
-  }, [booting])
+  }, [showBackdrop])
 
-  // 中途关闭主题或动效时立即收起启动画面
-  useEffect(() => {
-    if (!enabled || !animated) setBooting(false)
-  }, [enabled, animated])
-
-  // 切换页面时闪一下横向错位；首次进入不闪
-  const firstPath = useRef(true)
-  useEffect(() => {
-    if (firstPath.current) {
-      firstPath.current = false
-      return
-    }
-    if (enabled && animated && config.glitch) setGlitch((value) => value + 1)
-  }, [pathname, enabled, animated, config.glitch])
+  // 只在路径真正变化时闪烁，首次挂载或重新开启动效都不补播。
+  const previousPath = useRef(pathname)
+  useLayoutEffect(() => {
+    const changed = previousPath.current !== pathname
+    previousPath.current = pathname
+    if (!allowGlitch) setGlitch(0)
+    else if (changed) setGlitch((value) => value + 1)
+  }, [pathname, allowGlitch])
 
   if (!enabled || typeof document === 'undefined') return null
   return createPortal(
@@ -168,7 +154,7 @@ export function AsciiTheme({ enabled, animated }: { enabled: boolean; animated: 
           aria-hidden="true"
         />
       )}
-      {glitch > 0 && animated && config.glitch && (
+      {glitch > 0 && allowGlitch && (
         <div
           key={glitch}
           className="ascii-glitch"
@@ -186,9 +172,7 @@ export function AsciiTheme({ enabled, animated }: { enabled: boolean; animated: 
           ))}
         </div>
       )}
-      {booting && (
-        <canvas ref={bootCanvas} className="ascii-boot ascii-boot--loading" aria-hidden="true" />
-      )}
+      {showBoot && <BootSequence />}
     </>,
     document.body
   )

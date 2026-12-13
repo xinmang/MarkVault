@@ -76,97 +76,73 @@ export function VibeHubCursor({ enabled }: { enabled: boolean }) {
 
     const root = document.documentElement
     const cursor = cursorRef.current
-    const finePointer = window.matchMedia('(pointer: fine)')
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let disposeCursor: (() => void) | undefined
+    let frame = 0
+    let hasMoved = false
+    let x = 0
+    let y = 0
 
-    const enableCursor = () => {
-      let frame = 0
-      let hasMoved = false
-      let x = 0
-      let y = 0
-
-      const renderPosition = () => {
-        frame = 0
-        cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`
-        if (!hasMoved) {
-          hasMoved = true
-          cursor.classList.add('is-visible')
-        }
-      }
-
-      const handleMove = (event: MouseEvent) => {
-        x = event.clientX
-        y = event.clientY
-        updateTargetState(event)
-        if (!frame) frame = window.requestAnimationFrame(renderPosition)
-      }
-
-      const updateTargetState = (event: MouseEvent) => {
-        if (!(event.target instanceof Element)) return
-
-        // 原生滚动条拖拽期间浏览器不会持续派发可用于同步自定义光标的移动事件。
-        const useNativeCursor =
-          isScrollbarInteraction(event) || event.target.closest(NATIVE_CURSOR_TARGETS) !== null
-        const isText = !useNativeCursor && event.target.closest(TEXT_TARGETS) !== null
-        const isInteractive =
-          !useNativeCursor && !isText && event.target.closest(INTERACTIVE_TARGETS) !== null
-
-        cursor.classList.toggle('is-native', useNativeCursor)
-        cursor.classList.toggle('is-text', isText)
-        cursor.classList.toggle('is-interactive', isInteractive)
-      }
-
-      const handlePointerDown = () => cursor.classList.add('is-pressed')
-      const handlePointerUp = () => cursor.classList.remove('is-pressed')
-      const handleLeave = () => {
-        hasMoved = false
-        cursor.classList.remove(
-          'is-visible',
-          'is-interactive',
-          'is-text',
-          'is-native',
-          'is-pressed'
-        )
-      }
-
-      root.classList.add('vibehub-cursor-active')
-      window.addEventListener('mousemove', handleMove, { passive: true })
-      window.addEventListener('mouseover', updateTargetState, { passive: true })
-      window.addEventListener('mousedown', handlePointerDown, { passive: true })
-      window.addEventListener('mouseup', handlePointerUp, { passive: true })
-      window.addEventListener('blur', handleLeave)
-      root.addEventListener('mouseleave', handleLeave)
-
-      return () => {
-        window.removeEventListener('mousemove', handleMove)
-        window.removeEventListener('mouseover', updateTargetState)
-        window.removeEventListener('mousedown', handlePointerDown)
-        window.removeEventListener('mouseup', handlePointerUp)
-        window.removeEventListener('blur', handleLeave)
-        root.removeEventListener('mouseleave', handleLeave)
-        if (frame) window.cancelAnimationFrame(frame)
-        root.classList.remove('vibehub-cursor-active')
-        handleLeave()
+    const renderPosition = () => {
+      frame = 0
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      if (!hasMoved) {
+        hasMoved = true
+        cursor.classList.add('is-visible')
       }
     }
 
-    const syncCursor = () => {
-      disposeCursor?.()
-      disposeCursor = undefined
-      if (finePointer.matches && !reducedMotion.matches) {
-        disposeCursor = enableCursor()
-      }
+    const handleMove = (event: MouseEvent) => {
+      x = event.clientX
+      y = event.clientY
+      updateTargetState(event)
+      if (!frame) frame = window.requestAnimationFrame(renderPosition)
     }
 
-    syncCursor()
-    finePointer.addEventListener('change', syncCursor)
-    reducedMotion.addEventListener('change', syncCursor)
+    const updateTargetState = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return
+
+      // 原生滚动条拖拽期间浏览器不会持续派发可用于同步自定义光标的移动事件。
+      const useNativeCursor =
+        isScrollbarInteraction(event) || event.target.closest(NATIVE_CURSOR_TARGETS) !== null
+      const isText = !useNativeCursor && event.target.closest(TEXT_TARGETS) !== null
+      const isInteractive =
+        !useNativeCursor && !isText && event.target.closest(INTERACTIVE_TARGETS) !== null
+
+      cursor.classList.toggle('is-native', useNativeCursor)
+      cursor.classList.toggle('is-text', isText)
+      cursor.classList.toggle('is-interactive', isInteractive)
+    }
+
+    const handlePointerDown = () => cursor.classList.add('is-pressed')
+    const handlePointerUp = () => cursor.classList.remove('is-pressed')
+    const handleLeave = () => {
+      hasMoved = false
+      cursor.classList.remove(
+        'is-visible',
+        'is-interactive',
+        'is-text',
+        'is-native',
+        'is-pressed'
+      )
+    }
+
+    root.classList.add('vibehub-cursor-active')
+    window.addEventListener('mousemove', handleMove, { passive: true })
+    window.addEventListener('mouseover', updateTargetState, { passive: true })
+    window.addEventListener('mousedown', handlePointerDown, { passive: true })
+    window.addEventListener('mouseup', handlePointerUp, { passive: true })
+    window.addEventListener('blur', handleLeave)
+    root.addEventListener('mouseleave', handleLeave)
 
     return () => {
-      finePointer.removeEventListener('change', syncCursor)
-      reducedMotion.removeEventListener('change', syncCursor)
-      disposeCursor?.()
+      window.removeEventListener('mousemove', handleMove)
+      window.removeEventListener('mouseover', updateTargetState)
+      window.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('mouseup', handlePointerUp)
+      window.removeEventListener('blur', handleLeave)
+      root.removeEventListener('mouseleave', handleLeave)
+      if (frame) window.cancelAnimationFrame(frame)
+      root.classList.remove('vibehub-cursor-active')
+      handleLeave()
     }
   }, [enabled])
 

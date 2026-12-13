@@ -100,17 +100,20 @@ export class AsciiBackdrop {
     private density: number,
     private animated: boolean
   ) {
-    window.addEventListener('resize', this.resize)
-    document.addEventListener('visibilitychange', this.onVisibility)
-    document.addEventListener('pointermove', this.onPointer, { passive: true })
     this.resize()
+    window.addEventListener('resize', this.resize)
+    if (animated) this.listen()
   }
 
   setOptions(mode: BackdropMode, density: number, animated: boolean) {
     const relayout = density !== this.density || mode !== this.mode
     this.mode = mode
     this.density = density
-    this.animated = animated
+    if (this.animated !== animated) {
+      this.animated = animated
+      if (animated) this.listen()
+      else this.pause()
+    }
     if (relayout) this.resize()
     else this.schedule()
   }
@@ -125,6 +128,16 @@ export class AsciiBackdrop {
   destroy() {
     this.destroyed = true
     window.removeEventListener('resize', this.resize)
+    this.pause()
+  }
+
+  private listen() {
+    document.addEventListener('visibilitychange', this.onVisibility)
+    document.addEventListener('pointermove', this.onPointer, { passive: true })
+  }
+
+  private pause() {
+    this.pointer = null
     document.removeEventListener('visibilitychange', this.onVisibility)
     document.removeEventListener('pointermove', this.onPointer)
     if (this.frame) cancelAnimationFrame(this.frame)
@@ -260,11 +273,13 @@ export class AsciiBoot {
     private duration: number,
     private onDone: () => void
   ) {
+    this.resize()
+    // 首次绘制成功后再监听输入，避免初始化失败时留下遮罩或监听器。
+    this.ctx?.fillRect(0, 0, canvas.width, canvas.height)
+    this.frame = requestAnimationFrame(this.tick)
     window.addEventListener('resize', this.resize)
     window.addEventListener('keydown', this.skip)
     canvas.addEventListener('pointerdown', this.skip)
-    this.resize()
-    this.frame = requestAnimationFrame(this.tick)
   }
 
   destroy() {
@@ -311,7 +326,12 @@ export class AsciiBoot {
     if (progress >= BOOT_TIMELINE.scanEnd + 0.01) return this.finish()
     if (now - this.lastDraw >= BOOT_FRAME_MS) {
       this.lastDraw = now
-      this.draw(progress, now)
+      // 动画帧在 React 错误边界之外运行。绘制中断时及时移除全屏启动层。
+      try {
+        this.draw(progress, now)
+      } catch {
+        return this.finish()
+      }
     }
     this.frame = requestAnimationFrame(this.tick)
   }

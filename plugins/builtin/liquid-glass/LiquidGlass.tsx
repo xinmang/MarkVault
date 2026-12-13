@@ -1,8 +1,6 @@
 import {
   forwardRef,
   lazy,
-  Suspense,
-  useEffect,
   useLayoutEffect,
   useMemo,
   type ComponentPropsWithoutRef,
@@ -12,10 +10,11 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePlugins } from '@/plugins/context'
 import { useThemeStore } from '@/stores/themeStore'
 import { LiquidGlassContext, useLiquidGlassTheme } from './context'
-import { watchGlassMotion } from './glass-motion'
+import { VisualBoundary } from '@/plugins/VisualBoundary'
 import { resolveLiquidGlassConfig } from './settings'
 import type { GlassDroplet, GlassOptics } from './vendor/glass-layer'
 
+const GlassMotion = lazy(() => import('./glass-motion'))
 const GlassLayer = lazy(() => import('./vendor/glass-layer'))
 const GlassLens = lazy(async () => ({
   default: (await import('./vendor/glass-lens')).GlassLens,
@@ -30,15 +29,15 @@ export function LiquidGlass({
   animated: boolean
   children: ReactNode
 }) {
-  const { directory } = usePlugins()
+  const { directory, loading } = usePlugins()
   const reduceTransparency = useMediaQuery('(prefers-reduced-transparency: reduce)')
   const rawConfig = directory?.plugins.find(
     (item) => item.manifest.id === 'markvault.liquid-glass'
   )?.config
   const config = useMemo(() => resolveLiquidGlassConfig(rawConfig), [rawConfig])
   const glass = useMemo(
-    () => (enabled ? { ...config, animated, webgl: !reduceTransparency } : null),
-    [enabled, reduceTransparency, config, animated]
+    () => (enabled ? { ...config, animated, webgl: !loading && !reduceTransparency } : null),
+    [enabled, loading, reduceTransparency, config, animated]
   )
 
   // 首帧的 CSS 磨砂和稍后接管的 WebGL 共用同一组参数，不先按默认外观绘制。
@@ -53,13 +52,16 @@ export function LiquidGlass({
     }
   }, [enabled, config.background, config.frost])
 
-  // 浮层退场与入场后的玻璃取景依赖 DOM 监听，放在绘制之后启动，不影响首帧。
-  useEffect(() => {
-    if (!enabled || !animated) return
-    return watchGlassMotion()
-  }, [enabled, animated])
-
-  return <LiquidGlassContext.Provider value={glass}>{children}</LiquidGlassContext.Provider>
+  return (
+    <LiquidGlassContext.Provider value={glass}>
+      {children}
+      {enabled && !loading && animated && (
+        <VisualBoundary id="liquid-glass">
+          <GlassMotion />
+        </VisualBoundary>
+      )}
+    </LiquidGlassContext.Provider>
+  )
 }
 
 /** 放在现有控件内，由上游绘制底层玻璃，内容与事件仍由控件自己处理。 */
@@ -101,7 +103,7 @@ export function LiquidGlassSurface({
   if (!glass?.webgl) return null
 
   return (
-    <Suspense fallback={null}>
+    <VisualBoundary id="liquid-glass">
       <GlassLayer
         material="clear"
         blur={
@@ -120,7 +122,7 @@ export function LiquidGlassSurface({
           thumb ? '.settings-toggle' : kind === 'preview' ? '.liquid-glass-preview' : undefined
         }
       />
-    </Suspense>
+    </VisualBoundary>
   )
 }
 
@@ -154,8 +156,8 @@ export function LiquidGlassNavLens({ value }: { value: string | null }) {
   if (!glass?.webgl || !glass.animated) return null
 
   return (
-    <Suspense fallback={null}>
+    <VisualBoundary id="liquid-glass">
       <GlassLens key={colorMode} value={value} highlight={glass.highlight} />
-    </Suspense>
+    </VisualBoundary>
   )
 }

@@ -1,46 +1,43 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useThemeStore } from '@/stores/themeStore'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
 import type { OceanBackgroundMode } from '@/lib/ocean-background'
-import type { AsciiOceanEngine } from './engine'
+import { AsciiOceanEngine } from './engine'
 
-export function OceanBackground({ mode }: { mode: OceanBackgroundMode }) {
+interface OceanBackgroundProps {
+  mode: OceanBackgroundMode
+  onReadyChange?: (ready: boolean) => void
+}
+
+export function OceanBackground({ mode, onReadyChange }: OceanBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<AsciiOceanEngine | null>(null)
-  const theme = useThemeStore((state) => state.theme)
+  const dark = useThemeStore((state) => state.theme === 'dark')
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const { motion } = useExperimentalFeatures()
   const animated = motion.enabled && !reducedMotion
-  const optionsRef = useRef({ animated, dark: theme === 'dark' })
+  const optionsRef = useRef({ animated, dark })
 
-  useEffect(() => {
-    optionsRef.current = { animated, dark: theme === 'dark' }
-    engineRef.current?.setOptions(animated, theme === 'dark')
-  }, [animated, theme])
+  // 先同步本次提交的选项。模式同时变化时，旧引擎已清理，新引擎直接按最新设置画首帧。
+  useLayoutEffect(() => {
+    optionsRef.current = { animated, dark }
+    engineRef.current?.setOptions(animated, dark)
+  }, [animated, dark])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || mode === 'off') return
-    let cancelled = false
-    let destroy: (() => void) | undefined
-    // 关闭状态不加载渲染代码，也不创建动画循环。
-    void import('@/lib/ascii-ocean').then(({ AsciiOceanEngine }) => {
-      if (cancelled) return
-      // 异步加载期间也可能切换主题，使用最新设置创建引擎。
-      const { animated, dark } = optionsRef.current
-      const engine = new AsciiOceanEngine(canvas, mode, animated, dark)
-      engineRef.current = engine
-      destroy = () => {
-        engine.destroy()
-        if (engineRef.current === engine) engineRef.current = null
-      }
-    })
+    if (mode === 'off' || !canvas?.getContext('2d')) return
+    const { animated, dark } = optionsRef.current
+    const engine = new AsciiOceanEngine(canvas, mode, animated, dark)
+    engineRef.current = engine
+    onReadyChange?.(true)
     return () => {
-      cancelled = true
-      destroy?.()
+      onReadyChange?.(false)
+      engineRef.current = null
+      engine.destroy()
     }
-  }, [mode])
+  }, [mode, onReadyChange])
 
   if (mode === 'off') return null
   return <canvas ref={canvasRef} className="ocean-background" aria-hidden="true" />

@@ -72,13 +72,13 @@ export class AsciiOceanEngine {
     }
     const snapshot = loadOceanState(mode)
     if (snapshot) this.world.restore(snapshot)
+    // 首次绘制可能失败，成功后再注册监听，避免构造中断时留下无法清理的实例。
+    this.resize()
+    if (!snapshot && !animated && this.world.width > 0) this.drawStill()
     this.resizeObserver.observe(canvas)
     document.addEventListener('visibilitychange', this.onVisibilityChange)
     window.addEventListener('pagehide', this.save)
     this.updatePointerListeners()
-    this.resize()
-    // 仅首次创建静态鱼群时预热；恢复、暂停和主题切换都保留原位置。
-    if (!snapshot && !animated && this.world.width > 0) this.drawStill()
     this.schedule()
   }
 
