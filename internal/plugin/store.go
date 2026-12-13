@@ -320,6 +320,9 @@ func (s *Store) Save(ctx context.Context, user, id string, enabled bool, config 
 	return tx.Commit()
 }
 func (s *Store) Install(ctx context.Context, user string, p *Package, source string, validate func(map[string]any, map[string]any) error) error {
+	if err := p.ValidatePageAssets(); err != nil {
+		return err
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err

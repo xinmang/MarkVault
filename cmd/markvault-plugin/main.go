@@ -110,6 +110,9 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
+		if err = p.ValidatePageAssets(); err != nil {
+			return err
+		}
 		if err = os.WriteFile(out, raw, 0600); err != nil {
 			return err
 		}

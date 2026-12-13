@@ -259,9 +259,12 @@ func (s *Server) pluginAsset(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	name := chi.URLParam(r, "*")
-	raw, ok := p.Files[name]
-	if !ok || !plugin.SafePath(name) {
+	raw, err := p.PageHTML(name)
+	if errors.Is(err, plugin.ErrPageNotFound) {
 		return problem(404, "资源不存在")
+	}
+	if err != nil {
+		return problem(400, "插件页面资源无效: "+err.Error())
 	}
 	// 资源作为 JSON 返回，浏览器宿主注入带独立 CSP 的 srcdoc，避免同源脚本执行。
 	return success(w, object{"content": base64.StdEncoding.EncodeToString(raw), "revision": st.Revision})
