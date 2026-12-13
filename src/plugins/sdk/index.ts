@@ -26,5 +26,7 @@ export interface PluginInstance {
 }
 export type Activate = (sdk: PluginSDK) => PluginInstance | Promise<PluginInstance>
 export interface PageSDK {
+  /** 自动背景没有交互能力，交互画布只能由用户主动打开。 */
+  readonly display: 'panel' | 'background' | 'canvas'
   call(method: string, args?: Record<string, unknown>): Promise<unknown>
 }

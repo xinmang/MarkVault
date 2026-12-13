@@ -83,6 +83,8 @@
   "rollback": "Roll back to",
   "uninstall": "Uninstall",
   "uninstallConfirm": "Uninstall from this instance? User configuration and data will be retained.",
+  "entryUnavailable": "This plugin entry is missing or unavailable.",
+  "backToPlugin": "Back to plugin details",
   "notFound": "Plugin is missing or uninstalled.",
   "kind": {
     "all": "All capabilities",

@@ -1,8 +1,10 @@
 /* ===== 组件样式 ===== */
 
-/* 全局样式 */
-* {
-  border-color: var(--border);
+/* 全局默认边框色放在 base 层：未分层时优先级高于工具类，border-primary 等边框色类会全部失效。 */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 /* overflow-x: hidden 会让 body 变成不滚动的滚动容器，吸顶页头（position: sticky）因此失效；

@@ -35,12 +35,13 @@ export const pluginAPI = {
     )
     return result.data?.value
   },
-  async asset(plugin: PluginState, entry: string) {
+  async asset(plugin: PluginState, entry: string, signal?: AbortSignal) {
     const result = await apiClient.get<{ content: string; revision: string }>(
       `/plugins/` +
         encodeURIComponent(plugin.manifest.id) +
         '/assets/' +
-        entry.split('/').map(encodeURIComponent).join('/')
+        entry.split('/').map(encodeURIComponent).join('/'),
+      { signal }
     )
     if (!result.data || result.data.revision !== plugin.revision) throw new Error('插件版本已变化')
     return new TextDecoder().decode(

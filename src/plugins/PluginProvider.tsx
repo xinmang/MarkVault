@@ -4,6 +4,8 @@ import { useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { pluginAPI } from './api'
 import { PluginContext } from './context'
+import { applyCommunityTheme } from './community-theme'
+import { isPluginRunning } from './navigation'
 import { DocumentTheme } from '@/components/layout/DocumentTheme'
 
 export function PluginProvider({ children }: { children: ReactNode }) {
@@ -23,6 +25,13 @@ export function PluginProvider({ children }: { children: ReactNode }) {
   const directory = publicPage ? undefined : query.data
   useEffect(() => {
     if (!directory || safe || publicPage) return
+    const animationsEnabled = directory.plugins.some(
+      (p) =>
+        p.origin !== 'builtin' &&
+        isPluginRunning(p) &&
+        p.manifest.contributes.some((c) => c.kind === 'motion')
+    )
+    if (!animationsEnabled || typeof Element.prototype.animate !== 'function') return
     const selectors = { cards: '.bookmark-card', buttons: '.btn', tags: '.tag-item' }
     const frames: Record<string, Keyframe[]> = {
       fade: [{ opacity: 0.5 }, { opacity: 1 }],
@@ -44,7 +53,7 @@ export function PluginProvider({ children }: { children: ReactNode }) {
       )
         return
       for (const p of directory.plugins) {
-        if (p.origin === 'builtin' || p.status !== 'running') continue
+        if (p.origin === 'builtin' || !isPluginRunning(p)) continue
         for (const c of p.manifest.contributes) {
           if (c.kind !== 'motion' || !c.animation) continue
           const target = event.target.closest(selectors[c.animation.target])
@@ -76,31 +85,10 @@ export function PluginProvider({ children }: { children: ReactNode }) {
     const theme = directory.plugins.find(
       (item) =>
         item.origin !== 'builtin' &&
-        item.status === 'running' &&
+        isPluginRunning(item) &&
         item.manifest.contributes.some((c) => c.kind === 'theme')
     )
-    if (!theme) return
-    const root = document.documentElement
-    const previous = new Map<string, string>()
-    for (const contribution of theme.manifest.contributes) {
-      if (contribution.kind !== 'theme') continue
-      for (const [key, value] of Object.entries(contribution.tokens ?? {})) {
-        if (
-          !/^--[a-z][a-z0-9-]{0,60}$/.test(key) ||
-          !/^[a-zA-Z0-9#(),.% /-]{1,120}$/.test(value) ||
-          /url/i.test(value)
-        )
-          continue
-        previous.set(key, root.style.getPropertyValue(key))
-        root.style.setProperty(key, value)
-      }
-    }
-    return () => {
-      for (const [key, value] of previous) {
-        if (value) root.style.setProperty(key, value)
-        else root.style.removeProperty(key)
-      }
-    }
+    if (theme) return applyCommunityTheme(theme.manifest.contributes)
   }, [directory, safe, publicPage])
   return (
     <PluginContext.Provider

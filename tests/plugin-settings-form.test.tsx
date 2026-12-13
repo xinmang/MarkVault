@@ -18,6 +18,8 @@ import {
 import { PLUGIN_ICON_NAMES, PluginIcon, resolvePluginIcon } from '../src/plugins/icons'
 import { RelatedPlugins } from '../src/components/settings/RelatedPlugins'
 import { CustomPluginsSection } from '../src/components/settings/CustomPluginsSection'
+import PluginRuntimePage from '../src/pages/plugins/PluginRuntimePage'
+import { PluginSlot } from '../src/plugins/PluginSlot'
 import { PluginDetailPage, PluginsPage } from '../src/pages/plugins/PluginsPage'
 import zh from '../src/i18n/locales/zh-CN/plugins.json'
 import en from '../src/i18n/locales/en/plugins.json'
@@ -499,6 +501,44 @@ describe('自定义插件页', () => {
       { plugins: [item], url: '/plugins/' + item.manifest.id, language }
     )
 
+  it('动作链接只挂载指定的贡献，不展示管理页或无关页面', () => {
+    const item = third()
+    item.manifest.contributes = [
+      {
+        id: 'open',
+        kind: 'action',
+        title: '动作入口',
+        slot: 'bookmark-actions',
+        entry: 'action.html',
+      },
+      { id: 'other', kind: 'page', title: '另一个入口', entry: 'other.html' },
+      { id: 'tool', kind: 'tool', title: '非页面', entry: 'tool.html' },
+    ]
+    const slot = render(<PluginSlot name="bookmark-actions" actions />, { plugins: [item] })
+    const url = /href="([^"]+)"/.exec(slot)?.[1]
+    expect(url).toBe('/p/example.notes/open')
+    const page = (url: string, safe = false) =>
+      render(
+        <Routes>
+          <Route path="/p/:pluginId/*" element={<PluginRuntimePage />} />
+        </Routes>,
+        { plugins: [item], url, safe }
+      )
+    const html = page(url!)
+    expect(html).toContain('动作入口')
+    expect(html).toContain('Loading plugin')
+    expect(html).not.toContain('另一个入口')
+    expect(html).not.toContain('plugin-editor-grid')
+    expect(page('/p/example.notes/other')).toContain('另一个入口')
+    for (const id of ['missing', 'tool', 'open/extra']) {
+      expect(page('/p/example.notes/' + id)).toContain(zh.entryUnavailable)
+    }
+    expect(page(url!, true)).toContain(zh.safeNotice)
+    expect(page(url!, true)).not.toContain('Loading plugin')
+    item.disabled = true
+    expect(page(url!)).toContain(zh.entryUnavailable)
+    expect(render(<PluginSlot name="bookmark-actions" actions />, { plugins: [item] })).toBe('')
+  })
   it('只列出另外安装的插件，卡片显示本地化名称、状态徽标、可配置与权限数量', () => {
     const ascii = plugin('ascii', {}, asciiSettings)
     const html = render(<PluginsPage />, {

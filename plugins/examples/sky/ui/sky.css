@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 16% 85%, #463c7940, transparent 65%), #7187fc12;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+button {
+  display: none;
+  position: fixed;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 24px;
+  padding: 12px 20px;
+  background: #302857;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+img {
+  width: 18px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+body[data-interactive] button {
+  display: block;
+}

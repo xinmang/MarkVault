@@ -1,0 +1,23 @@
+{
+  "id": "examples.sky",
+  "version": "1.0.0",
+  "api": "^1.0.0",
+  "name": "星空画布 / Night sky",
+  "author": "MarkVault",
+  "permissions": [],
+  "contributes": [
+    {
+      "id": "sky",
+      "kind": "background",
+      "title": "星空画布 / Night sky",
+      "entry": "ui/index.html"
+    },
+    {
+      "id": "colors",
+      "kind": "theme",
+      "title": "星空配色 / Night colors",
+      "tokens": { "--sky-accent": "#7966df" },
+      "scopes": { "buttons": { "--ring": "#8472e7" } }
+    }
+  ]
+}

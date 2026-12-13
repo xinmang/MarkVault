@@ -74,6 +74,7 @@ const AgentChatPage = lazy(() =>
 const PluginsPage = lazy(() =>
   import('@/pages/plugins/PluginsPage').then((m) => ({ default: m.PluginsPage }))
 )
+const PluginRuntimePage = lazy(() => import('@/pages/plugins/PluginRuntimePage'))
 const PluginDetailPage = lazy(() =>
   import('@/pages/plugins/PluginsPage').then((m) => ({ default: m.PluginDetailPage }))
 )
@@ -133,7 +134,7 @@ export function AppRouter() {
           <Route element={<AppShell />}>
             <Route path="/plugins" element={<PluginsPage />} />
             <Route path="/plugins/:pluginId" element={<PluginDetailPage />} />
-            <Route path="/p/:pluginId/*" element={<PluginDetailPage />} />
+            <Route path="/p/:pluginId/*" element={<PluginRuntimePage />} />
             <Route path="/bookmarks/trash" element={<BookmarkTrashPage />} />
             <Route
               path="/statistics"

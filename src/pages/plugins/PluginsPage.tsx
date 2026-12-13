@@ -521,8 +521,12 @@ function PluginEditor({ plugin }: { plugin: PluginState }) {
           .filter((c) => c.entry && ['page', 'panel', 'background'].includes(c.kind))
           .map((c) => (
             <section key={c.id}>
-              <h2 className="font-semibold mb-3">{c.title}</h2>
-              <SandboxPanel plugin={plugin} entry={c.entry!} />
+              <h2 className="font-semibold mb-3">
+                <Link className="hover:underline" to={`/p/${plugin.manifest.id}/${c.id}`}>
+                  {c.title}
+                </Link>
+              </h2>
+              {c.kind !== 'background' && <SandboxPanel plugin={plugin} entry={c.entry!} />}
             </section>
           ))}
       {directory?.admin && (

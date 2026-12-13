@@ -1,10 +1,6 @@
 import type React from 'react'
 import { useThemeStore } from '@/stores/themeStore'
-import { OceanBackground } from '@/components/common/OceanBackground'
-import { resolveOceanBackground } from '@/lib/ocean-background'
-import { useExperimentalFeatures } from '@/contexts/ExperimentalFeaturesContext'
-import { useBuiltinPlugin } from '@/plugins/context'
-import { PluginSlot } from '@/plugins/PluginSlot'
+import { usePluginBackground } from '@/plugins/PluginBackground'
 import { useEffectiveColorTheme } from '@/hooks/useEffectiveColorTheme'
 
 export function ThemedRoot({
@@ -16,24 +12,18 @@ export function ThemedRoot({
   className?: string
   style?: React.CSSProperties
 }) {
-  const { theme, oceanBackground } = useThemeStore()
+  const theme = useThemeStore((state) => state.theme)
   const colorTheme = useEffectiveColorTheme()
-  const features = useExperimentalFeatures()
-  const oceanEnabled = useBuiltinPlugin('ocean')
-  const mode = oceanEnabled
-    ? (features.oceanBackground ?? resolveOceanBackground(oceanBackground))
-    : 'off'
-  const hasOcean = mode !== 'off'
+  const background = usePluginBackground()
 
   return (
     <div
-      className={`themed-root min-h-screen ${hasOcean ? 'themed-root--ocean' : ''} ${className}`.trim()}
+      className={`themed-root min-h-screen ${background.className} ${className}`.trim()}
       style={{ backgroundColor: 'var(--background)', ...style }}
       data-theme={theme}
       data-color-theme={colorTheme}
     >
-      <OceanBackground mode={mode} />
-      <PluginSlot name="background" />
+      {background.layer}
       {children}
     </div>
   )

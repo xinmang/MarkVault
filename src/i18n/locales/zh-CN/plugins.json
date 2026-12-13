@@ -82,6 +82,8 @@
   "rollback": "回滚至",
   "uninstall": "卸载",
   "uninstallConfirm": "从实例卸载插件？用户配置和数据会保留。",
+  "entryUnavailable": "该插件入口不存在或当前不可用。",
+  "backToPlugin": "返回插件详情",
   "notFound": "插件不存在或已卸载。",
   "kind": {
     "all": "全部能力",

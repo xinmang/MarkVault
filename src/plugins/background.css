@@ -1,0 +1,53 @@
+/* 背景层不参与页面布局，只有沙盒内容就绪后才调整底色。 */
+.themed-root--plugin-background {
+  isolation: isolate;
+}
+
+.plugin-background-shell {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plugin-background,
+.plugin-canvas-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.themed-root--plugin-background:has(> .plugin-background-shell .plugin-background) .app-main {
+  background: transparent !important;
+}
+
+/* 运行页独占视口，返回链接始终在沙盒外。 */
+.plugin-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  background: var(--background);
+}
+
+.plugin-canvas > a {
+  padding: 0.875rem 1rem;
+}
+
+.plugin-canvas > h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1rem;
+}
+
+.plugin-canvas > :last-child {
+  grid-column: 1 / -1;
+}
