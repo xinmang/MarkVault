@@ -61,10 +61,10 @@ govulncheck ./...
 
 ## 版本号与发布
 
-- 每次提交都要提升 `package.json` 的 `version`，格式为 `x.y.z` 语义化版本，不带前导零：从 `0.1.0` 起每次提交把末段加 1（`0.1.0`、`0.1.1`、`0.1.2`……），且只增不减；有重大功能或不兼容变更时再提升次版本号或主版本号。提升版本号不等于该版本已发布，发布以镜像工作流成功为准。
-- Docker 镜像由 [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml) 发布。`main` 推送、`v*` 标签推送和手动触发都会构建 `linux/amd64`、`linux/arm64` 镜像，并按 `version` 生成 `x.y.z`、`x.y`、`x`、`latest` 和 `sha-<提交>` 标签。
-- 普通 `main` 推送默认拒绝覆盖：工作流检测到同名镜像版本已存在时直接失败，因此每次更新要先提升 `version`。推送与版本一致的 `v*` 标签，或手动运行工作流并勾选 `republish`，允许重新发布同一版本号。
-- 发布 `v*` 标签时，标签名必须与 `package.json` 的 `version` 一致，例如 `v0.1.1`。
+- 普通提交不改 `package.json` 的 `version`。准备发版时汇总本批改动，统一提升一次版本号并更新 [CHANGELOG.md](CHANGELOG.md)。版本号采用不带前导零的 `x.y.z`，只增不减；常规发版将末段加 1，重大功能或不兼容变更按需提升次版本号或主版本号。主站和浏览器扩展分别管理版本、独立发布。
+- `main` 每次推送都运行[独立 CI](.github/workflows/ci.yml)。[镜像工作流](.github/workflows/docker-image.yml)比较整次推送前后的 `package.json` 中的 `version`，只有版本号变化才进入镜像检查与发布。一次推送包含多个提交时，以推送前后的版本为准，不逐个提交判断。
+- 推送 `v*` 标签或手动运行镜像工作流不受上述版本变化条件限制。标签必须与所指提交的版本一致，例如 `0.1.10` 对应 `v0.1.10`。普通 `main` 推送禁止覆盖已发布版本；仅匹配版本的标签推送或手动勾选 `republish` 才允许重发同一版本。
+- 发布的镜像支持 `linux/amd64`、`linux/arm64`，标签包括 `x.y.z`、`x.y`、`x`、`latest` 和 `sha-<提交>`。修改版本号或独立 CI 通过均不代表镜像已发布，确认方法见[发布流程](docs/PUBLISHING.md#发布流程)。
 
 ## 提交 Issue 与 Pull Request
 

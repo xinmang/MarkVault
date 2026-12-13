@@ -12,7 +12,7 @@ MarkVault 只有一个后端：Go 程序同时提供 API、SQLite、本地对象
 | 数据目录       | `MARKVAULT_DATA_DIR`，默认 `./data/go`（容器内 `/data`） |
 | 容器用户       | UID / GID `1000:1000`                          |
 
-生产部署建议固定明确版本标签或镜像摘要，`latest` 会随构建更新。
+生产部署建议固定明确版本标签或镜像摘要，`latest` 会随镜像发布更新。
 
 ## 迁移工具与历史迁移文件不是第二后端
 
@@ -109,11 +109,13 @@ docker compose stop app
 
 ## 拉取 GitHub 自动构建的镜像
 
-推送 `main` 分支、推送 `v*` 标签或手动运行 GitHub Actions 工作流，都会触发镜像发布。工作流先完成前端与 Go 检查，再按摘要暂存 `linux/amd64`、`linux/arm64` 多架构镜像。每种架构使用只读根文件系统、可写的 `/tmp` 和独立的空数据卷，依次检查服务健康状态、首页、真实脚本插件的安装与调用，以及镜像版本。两种架构都通过后才更新版本、提交和 `latest` 等标签。
+`main` 每次推送都运行独立 CI。镜像工作流比较本次推送前后 `package.json` 的 `version`，只有版本号变化才进入镜像检查与发布。日常推送不改版本号，因此不会更新 `latest` 或生成新的提交标签。推送 `v*` 标签或手动运行工作流不受此条件限制。
 
-- 跟随最新构建：`ghcr.io/xinmang/markvault:latest`。
+工作流先完成前端与 Go 检查，再按摘要暂存 `linux/amd64`、`linux/arm64` 多架构镜像。每种架构使用只读根文件系统、可写的 `/tmp` 和独立的空数据卷，依次检查服务健康状态、首页、真实脚本插件的安装与调用，以及镜像版本。两种架构都通过后才更新版本、提交和 `latest` 等标签。
+
+- 跟随最新发布：`ghcr.io/xinmang/markvault:latest`。
 - 固定版本：`ghcr.io/xinmang/markvault:1.2.3`（也可用 `1.2`、`1`），或使用摘要。
-- 固定某次提交：`ghcr.io/xinmang/markvault:sha-<提交前七位>`。
+- 固定某次发布的提交：`ghcr.io/xinmang/markvault:sha-<提交前七位>`。
 
 版本号来自 `package.json` 的 `version`，版本设置页由构建时注入，提升版本号不代表已经发布。普通 `main` 推送时，若同名镜像版本已存在，工作流会失败并提示先提升 `version`；推送与版本一致的 `v*` 标签或手动运行工作流并勾选 `republish=true` 时允许覆盖同一版本号。仓库与镜像包可见性需分别设置；私有镜像需先用具有 `read:packages` 权限的 GitHub 令牌执行 `docker login ghcr.io`。
 

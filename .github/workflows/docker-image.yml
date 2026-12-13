@@ -14,21 +14,52 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: docker-go-image-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
+  release-gate:
+    name: 判断是否需要发布镜像
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.result }}
+    steps:
+      - name: 比较整批推送前后的版本号
+        id: gate
+        uses: actions/github-script@v8
+        with:
+          script: |
+            // 标签和手动发布直接进入原有检查；新建或删除 main 时没有可比较的两端。
+            if (context.eventName !== 'push' || context.ref !== 'refs/heads/main') return true
+            const { before, after, created, deleted } = context.payload
+            if (created || deleted) return false
+            if (!before || !after) throw new Error('推送事件缺少比较所需的提交 SHA')
+
+            // 按事件中的两个 SHA 读取，避免遗漏中间提交的版本变更或读到后续推送。
+            async function readVersion(ref) {
+              const { data } = await github.rest.repos.getContent({
+                ...context.repo, path: 'package.json', ref
+              })
+              return JSON.parse(Buffer.from(data.content, 'base64').toString('utf8')).version
+            }
+            const previous = await readVersion(before)
+            const current = await readVersion(after)
+            core.info(previous === current ? '版本号未变化，跳过镜像发布' : '版本号已变化，进入发布前检查')
+            return previous !== current
+
   check:
     name: 发布前检查
+    needs: release-gate
+    if: needs.release-gate.outputs.publish == 'true'
     uses: ./.github/workflows/ci.yml
 
   build-and-push:
     name: 构建、验证并发布 Go 多架构镜像
     needs: check
+    # 只有通过检查的发布才进入并发组，普通推送不会挤掉排队或正在运行的发布。
+    concurrency:
+      group: docker-go-image-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -61,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
-          # 版本号是不带前导零的 x.y.z（例如 0.1.0），每次提交把末位加 1
+          # 仅发版时更新版本号，格式为不带前导零的 x.y.z（例如 0.1.0）。
           if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
             echo "::error::package.json 的 version（$version）不是 x.y.z 形式（三段数字，不带前导零，例如 0.1.0），无法作为镜像版本号"
             exit 1
@@ -174,7 +205,7 @@ jobs:
             exit 0
           fi
           if result=$(docker buildx imagetools inspect "$GO_IMAGE:$VERSION" 2>&1); then
-            echo "::error::$GO_IMAGE:$VERSION 已经发布。请先提升 package.json 的 version（当前为 $VERSION），保证每次更新都带新的版本号。"
+            echo "::error::$GO_IMAGE:$VERSION 已经发布。发布新版本前请提升 package.json 的 version。"
             exit 1
           fi
           case "$result" in
@@ -211,5 +242,5 @@ jobs:
             printf -- '- 摘要：`%s`\n' "$GO_DIGEST"
             echo '- 架构：`linux/amd64`、`linux/arm64`'
             echo '- 验证：前端与 Go 检查通过，两种架构均完成服务启动、健康检查、首页检查、脚本插件安装与调用、镜像版本标签校验。'
-            echo '- 下次更新前请先提升 `package.json` 的 `version`，版本号已发布时工作流会拒绝覆盖。'
+            echo '- 普通提交无需改版本号；发布新版本时再提升 `package.json` 的 `version`。`main` 推送不会覆盖已发布的版本。'
           } >> "$GITHUB_STEP_SUMMARY"
